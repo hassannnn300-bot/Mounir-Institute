@@ -49,15 +49,16 @@ export default async function handler(req, res) {
     });
   }
 
-  // Validate key types before calling Stripe so a copied restricted key,
-  // secret key in the publishable field, or pasted quotes/spaces is caught clearly.
-  const secretMatch = /^sk_(test|live)_[A-Za-z0-9]+$/.exec(secretKey.trim());
+  // Validate key types before calling Stripe so a secret key in the publishable field, or pasted
+  // quotes/spaces, is caught clearly. A restricted key (rk_) works too (1 December 2026: Stripe now
+  // creates restricted keys by default); it needs Checkout Sessions: Write and Refunds: Write.
+  const secretMatch = /^[sr]k_(test|live)_[A-Za-z0-9]+$/.exec(secretKey.trim());
   const publishableMatch = /^pk_(test|live)_[A-Za-z0-9]+$/.exec(publishableKey.trim());
   if (!secretMatch || !publishableMatch) {
     console.error("Stripe key format check failed. Secret key type:", secretKey.trim().slice(0, 3),
       "publishable key type:", publishableKey.trim().slice(0, 3));
     return res.status(503).json({
-      error: "Stripe key configuration issue: Vercel must contain a standard sk_test_/sk_live_ secret key and a matching pk_test_/pk_live_ publishable key. Do not use an rk_ restricted key or add quotation marks."
+      error: "Stripe key configuration issue: Vercel must contain an sk_ secret key or rk_ restricted key and a matching pk_ publishable key, both test or both live, without quotation marks."
     });
   }
   if (secretMatch[1] !== publishableMatch[1]) {
