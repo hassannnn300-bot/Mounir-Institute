@@ -24,9 +24,9 @@
    <p class="note" id="summary" style="margin:0"></p>
    <div class="row"><button class="secondary" id="download" type="button">Download spreadsheet (CSV)</button><button class="secondary" id="refresh" type="button">Refresh</button><button class="secondary" id="forget" type="button">Forget token</button></div>
   </div>
-  <div class="row" style="margin-bottom:14px"><input id="search" type="search" placeholder="Search by name, email, number or answer" autocomplete="off"><select id="filter" aria-label="Show"><option value="all">Everyone</option><option value="paid">Paid the £25 hold</option><option value="unpaid">Not paid yet</option><option value="recording">Sent a recitation</option></select></div>
+  <div class="row" style="margin-bottom:14px"><input id="search" type="search" placeholder="Search by name, email, number or answer" autocomplete="off"><select id="filter" aria-label="Show"><option value="all">Everyone</option><option value="paid">Paid the £25 hold</option><option value="unpaid">Not paid yet</option><option value="secured">Pressed Secure My Place</option><option value="notsecured">Did not press Secure My Place</option><option value="recording">Sent a recitation</option></select></div>
   <table><thead><tr><th>Lead</th><th>Contact</th><th>Answers</th><th>£25 hold</th><th>Recitation</th></tr></thead><tbody id="rows"></tbody></table>
-  <p class="note" style="margin-top:14px">A lead is saved when someone finishes the questionnaire and presses “Secure My Place”. Each time someone does that is listed, so a person who tried twice appears twice. Recordings open in a new tab through a private link that stops working after an hour.</p>
+  <p class="note" style="margin-top:14px">A lead is saved as soon as someone leaves their details in the questionnaire (before 1 December 2026, only when they pressed “Secure My Place”). Someone who went back and changed their details appears once for each version. Recordings open in a new tab through a private link that stops working after an hour.</p>
  </section>
 </main>
 <script src="/admin/admin.js?v=20261201a"></script>
@@ -48,6 +48,8 @@
       if (f === "paid" && !(l.hold && l.hold.state === "paid")) return false;
       if (f === "unpaid" && l.hold && l.hold.state === "paid") return false;
       if (f === "recording" && !l.recording) return false;
+      if (f === "secured" && !l.presaleInterest) return false;
+      if (f === "notsecured" && l.presaleInterest) return false;
       if (!q) return true;
       return [l.name, l.email, l.phone, l.region, l.age, l.goal, l.format, l.start].join(" ").toLowerCase().includes(q);
     });
@@ -57,11 +59,11 @@
     const list = shown();
     rowsBody.replaceChildren();
     const paid = leads.filter(l => l.hold && l.hold.state === "paid").length;
-    summary.textContent = leads.length + " lead" + (leads.length === 1 ? "" : "s") + " · " + paid + " paid the £25 hold · " + leads.filter(l => l.recording).length + " sent a recitation" + (list.length !== leads.length ? " · showing " + list.length : "");
+    summary.textContent = leads.length + " lead" + (leads.length === 1 ? "" : "s") + " · " + leads.filter(l => l.presaleInterest).length + " pressed Secure My Place · " + paid + " paid the £25 hold · " + leads.filter(l => l.recording).length + " sent a recitation" + (list.length !== leads.length ? " · showing " + list.length : "");
     if (!list.length) { const tr = document.createElement("tr"); const td = cell("", leads.length ? "No leads match." : "No leads yet."); td.colSpan = 5; tr.append(td); rowsBody.append(tr); return; }
     list.forEach(l => {
       const tr = document.createElement("tr");
-      tr.append(cell("Lead", l.name || "Unknown", sub(when(l.createdAt)), sub("Status: " + (l.status || "requested"))));
+      tr.append(cell("Lead", l.name || "Unknown", sub(when(l.createdAt)), sub(l.presaleInterest ? "Pressed Secure My Place" : "Left details only"), sub("Status: " + (l.status || "requested"))));
       tr.append(cell("Contact", line(link("mailto:" + l.email, l.email || "")), line(link(whatsapp(l.phone), (l.phone || "") + " (WhatsApp)", true))));
       tr.append(cell("Answers", line(l.goal || ""), sub(l.format || ""), sub("Ready: " + (l.start || "")), sub((l.region || "") + " · " + (l.age || ""))));
       const h = l.hold;
@@ -87,9 +89,9 @@
   // Cells that start with = + - or @ are prefixed with ' so a spreadsheet shows them as text instead of running them.
   // WhatsApp numbers (+44...) are left as they are, as a plain number cannot run anything, and a wa.me link is added.
   function csv() {
-    const head = ["Date", "Name", "Email", "WhatsApp", "WhatsApp link", "Region", "Age", "Goal", "Format", "Ready to start", "Status", "£25 hold", "Paid at", "Recitation"];
+    const head = ["Date", "Name", "Email", "WhatsApp", "WhatsApp link", "Region", "Age", "Goal", "Format", "Ready to start", "Pressed Secure My Place", "Status", "£25 hold", "Paid at", "Recitation"];
     const safe = v => { let s = v == null ? "" : String(v); if (/^[=+\-@]/.test(s) && !/^\+\d{7,15}$/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const rows = shown().map(l => [when(l.createdAt), l.name, l.email, l.phone, l.phone ? whatsapp(l.phone) : "", l.region, l.age, l.goal, l.format, l.start, l.status, holdText(l.hold), l.hold && l.hold.paidAt ? when(l.hold.paidAt) : "", l.recording ? "Yes" : "No"]);
+    const rows = shown().map(l => [when(l.createdAt), l.name, l.email, l.phone, l.phone ? whatsapp(l.phone) : "", l.region, l.age, l.goal, l.format, l.start, l.presaleInterest ? "Yes" : "No", l.status, holdText(l.hold), l.hold && l.hold.paidAt ? when(l.hold.paidAt) : "", l.recording ? "Yes" : "No"]);
     const blob = new Blob(["﻿" + [head, ...rows].map(r => r.map(safe).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mounir-institute-leads-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);

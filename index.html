@@ -1384,7 +1384,7 @@ function details(){
   if(window.miTrack){miTrack("question_5");miTrack("details_view");}
   count.textContent="Your details";bar.style.width="100%";nav.hidden=false;next.hidden=false;next.disabled=true;next.textContent="Next Step →";
   const countryOptions=[["GB","United Kingdom","+44"],["US","United States","+1"],["CA","Canada","+1"],["AU","Australia","+61"],["NZ","New Zealand","+64"],["IE","Ireland","+353"],["FR","France","+33"],["DE","Germany","+49"],["ES","Spain","+34"],["IT","Italy","+39"],["NL","Netherlands","+31"],["BE","Belgium","+32"],["PT","Portugal","+351"],["CH","Switzerland","+41"],["SE","Sweden","+46"],["NO","Norway","+47"],["DK","Denmark","+45"],["PL","Poland","+48"],["GR","Greece","+30"],["TR","Türkiye","+90"],["MA","Morocco","+212"],["DZ","Algeria","+213"],["TN","Tunisia","+216"],["EG","Egypt","+20"],["SA","Saudi Arabia","+966"],["AE","United Arab Emirates","+971"],["QA","Qatar","+974"],["KW","Kuwait","+965"],["OM","Oman","+968"],["JO","Jordan","+962"],["LB","Lebanon","+961"],["IQ","Iraq","+964"],["PK","Pakistan","+92"],["IN","India","+91"],["BD","Bangladesh","+880"],["ID","Indonesia","+62"],["MY","Malaysia","+60"],["SG","Singapore","+65"],["PH","Philippines","+63"],["TH","Thailand","+66"],["CN","China","+86"],["JP","Japan","+81"],["KR","South Korea","+82"],["NG","Nigeria","+234"],["GH","Ghana","+233"],["KE","Kenya","+254"],["ZA","South Africa","+27"],["ET","Ethiopia","+251"],["SO","Somalia","+252"],["SD","Sudan","+249"],["UG","Uganda","+256"],["TZ","Tanzania","+255"],["BR","Brazil","+55"],["MX","Mexico","+52"],["AR","Argentina","+54"],["CL","Chile","+56"],["CO","Colombia","+57"],["PE","Peru","+51"],["RU","Russia","+7"],["UA","Ukraine","+380"],["IL","Israel","+972"],["PS","Palestine","+970"],["AF","Afghanistan","+93"],["LK","Sri Lanka","+94"],["NP","Nepal","+977"],["VN","Vietnam","+84"],["HK","Hong Kong","+852"],["TW","Taiwan","+886"],["JM","Jamaica","+1"],["TT","Trinidad and Tobago","+1"],["FJ","Fiji","+679"],["CY","Cyprus","+357"],["IS","Iceland","+354"],["LU","Luxembourg","+352"],["MT","Malta","+356"],["RO","Romania","+40"],["HU","Hungary","+36"],["CZ","Czechia","+420"],["SK","Slovakia","+421"],["HR","Croatia","+385"],["RS","Serbia","+381"],["BG","Bulgaria","+359"],["SI","Slovenia","+386"],["LT","Lithuania","+370"],["LV","Latvia","+371"],["EE","Estonia","+372"],["GE","Georgia","+995"],["AM","Armenia","+374"],["AZ","Azerbaijan","+994"]];
-content.innerHTML='<h3 class="question">Where can we send your results?</h3><p class="hint">Add your details below to receive your personalised Maqamaat learning path.</p><div class="field"><label for="full-name">Your name</label><input id="full-name" autocomplete="name" placeholder="Enter your name" aria-describedby="name-error" required><span id="name-error" class="details-error" role="alert" hidden>Please enter your name.</span></div><div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="email-error" required><span id="email-error" class="details-error" role="alert" hidden>Please enter a valid email address, like name@example.com.</span></div><div class="field"><label for="phone">WhatsApp number *</label><div class="phone-combo" style="display:flex;align-items:stretch;width:100%"><div class="country-picker"><button type="button" id="country-trigger" class="country-trigger" aria-haspopup="listbox" aria-expanded="false"><span id="country-selected" class="country-selected">🇲🇦 +212</span><span class="country-arrow">▼</span></button><input id="country-code" type="hidden" value="+212"><div id="country-dropdown" class="country-dropdown" hidden><input id="country-search" class="country-search" type="search" aria-label="Search country or calling code" placeholder="Search country or code" autocomplete="off"><div id="country-results" class="country-results" role="listbox"></div></div></div><input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Your number" aria-describedby="phone-help" required style="flex:1;min-width:0;width:0;background:transparent;border:0;border-radius:0;padding:11px 12px;color:#fff;font:inherit;outline:none"></div><span id="phone-help" class="fineprint">Choose your country code in the same bar, then enter your number.</span><span id="phone-error" class="details-error" role="alert" hidden>Please enter a valid WhatsApp number, including the correct country code.</span></div><div class="field" id="recite"></div><p class="fineprint">Your details help us personalise your results and understand your learning goals.</p>';
+content.innerHTML='<h3 class="question">Where can we send your results?</h3><p class="hint">Add your details below to receive your personalised Maqamaat learning path.</p><div class="field"><label for="full-name">Your name</label><input id="full-name" autocomplete="name" placeholder="Enter your name" aria-describedby="name-error" required><span id="name-error" class="details-error" role="alert" hidden>Please enter your name.</span></div><div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="email-error" required><span id="email-error" class="details-error" role="alert" hidden>Please enter a valid email address, like name@example.com.</span></div><div class="field"><label for="phone">WhatsApp number *</label><div class="phone-combo" style="display:flex;align-items:stretch;width:100%"><div class="country-picker"><button type="button" id="country-trigger" class="country-trigger" aria-haspopup="listbox" aria-expanded="false"><span id="country-selected" class="country-selected">🇲🇦 +212</span><span class="country-arrow">▼</span></button><input id="country-code" type="hidden" value="+212"><div id="country-dropdown" class="country-dropdown" hidden><input id="country-search" class="country-search" type="search" aria-label="Search country or calling code" placeholder="Search country or code" autocomplete="off"><div id="country-results" class="country-results" role="listbox"></div></div></div><input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Your number" aria-describedby="phone-help" required style="flex:1;min-width:0;width:0;background:transparent;border:0;border-radius:0;padding:11px 12px;color:#fff;font:inherit;outline:none"></div><span id="phone-help" class="fineprint">Choose your country code in the same bar, then enter your number.</span><span id="phone-error" class="details-error" role="alert" hidden>Please enter a valid WhatsApp number, including the correct country code.</span></div><div class="field" id="recite"></div><p class="fineprint">We keep these details so we can send your results and contact you about a place. See our <a href="privacy.html" style="color:inherit">Privacy Notice</a>.</p>';
   ["name","email","phone"].forEach(kind=>{const field=content.querySelector("#"+(kind==="name"?"full-name":kind));const err=content.querySelector("#"+kind+"-error");if(field&&err){const label=field.closest(".field")?.querySelector("label");if(label)label.insertAdjacentElement("afterend",err);}});
   const name=content.querySelector("#full-name"),email=content.querySelector("#email"),country=content.querySelector("#country-code"),countryTrigger=content.querySelector("#country-trigger"),countrySelected=content.querySelector("#country-selected"),countryDropdown=content.querySelector("#country-dropdown"),countrySearch=content.querySelector("#country-search"),countryResults=content.querySelector("#country-results"),phone=content.querySelector("#phone"),phoneError=content.querySelector("#phone-error"),nameError=content.querySelector("#name-error"),emailError=content.querySelector("#email-error"),phoneCombo=content.querySelector(".phone-combo");
   function flag(code){return String.fromCodePoint(...code.split("").map(x=>127397+x.charCodeAt(0)))}
@@ -1405,14 +1405,48 @@ content.innerHTML='<h3 class="question">Where can we send your results?</h3><p c
   countrySearch.addEventListener("keydown",e=>{if(e.key==="Escape"){countryDropdown.hidden=true;countryTrigger.setAttribute("aria-expanded","false");countryTrigger.focus()}else if(e.key==="Enter"&&!countryDropdown.hidden){e.preventDefault();const first=countryResults.querySelector(".country-result");if(first)first.click()}});
   document.addEventListener("click",e=>{const picker=content.querySelector(".country-picker");if(picker&&!picker.contains(e.target)){countryDropdown.hidden=true;countryTrigger.setAttribute("aria-expanded","false")}});
   function check(){const validPhone=whatsappNumber(country.value,phone.value).valid;nameError.hidden=!(name.dataset.touched&&!name.value.trim());emailError.textContent="Please enter a valid email address.";phoneError.textContent="Please enter a valid WhatsApp number.";emailError.hidden=!(email.dataset.touched&&(!email.value.trim()||!email.validity.valid));phoneError.hidden=!(phone.dataset.touched&&!validPhone);next.disabled=!(name.value.trim()&&email.validity.valid&&email.value.trim()&&validPhone);}
-  reciteControl=window.miRecitation?miRecitation.mount(content.querySelector("#recite"),{label:"Your recitation (optional)",hint:"Record or upload <strong>up to 30 seconds</strong> of your recitation, so our teachers can hear where you are now.",privacy:"Only our teachers listen to it, to place you in the right group. It is sent when you secure your place.",min:5,max:30,value:recitation,onChange:v=>{recitation=v;if(v&&window.miTrack)miTrack("recitation_added");}}):null;
+  reciteControl=window.miRecitation?miRecitation.mount(content.querySelector("#recite"),{label:"Your recitation (optional)",hint:"Record or upload <strong>up to 30 seconds</strong> of your recitation, so our teachers can hear where you are now.",privacy:"Only our teachers listen to it, to place you in the right group. It is sent with your details.",min:5,max:30,value:recitation,onChange:v=>{recitation=v;if(v&&window.miTrack)miTrack("recitation_added");}}):null;
   name.addEventListener("input",()=>{name.dataset.touched="true";check()});email.addEventListener("input",()=>{email.dataset.touched="true";emailError.textContent="Please enter a valid email address.";check()});phone.addEventListener("input",()=>{phone.dataset.touched="true";phoneError.textContent="Please enter a valid WhatsApp number.";check()});name.addEventListener("blur",()=>{name.dataset.touched="true";check()});email.addEventListener("blur",()=>{email.dataset.touched="true";check()});phone.addEventListener("blur",()=>{phone.dataset.touched="true";check()});country.addEventListener("change",()=>{check()});name.focus();next.textContent="Next Step →";
 }
-// The recitation (Hassan, 1 November 2026): optional, up to 30 seconds, recorded here or uploaded (assets/recitation.js).
-// It stays in this page until Secure My Place, which saves the application and then sends the audio to the owners'
-// private Supabase Storage (api/recitation-upload.js). Nothing is uploaded if they never secure a place.
+// The recitation (Hassan, 1 November 2026): optional, up to 30 seconds, recorded here or uploaded (assets/recitation.js),
+// sent to the owners' private Supabase Storage (api/recitation-upload.js) with the lead.
 let recitation=null,reciteControl=null;
 function stopRecitation(){if(reciteControl)reciteControl.stop();}
+// Leads are saved as soon as someone leaves their details (Hassan, 1 December 2026), so the owners see them on
+// /admin/leads.html even if they never press Secure My Place, which then marks the same lead as wanting a place.
+// Saves run one after another, so a quick tap on Secure My Place never makes a second lead. Changed details (after
+// going back) make a new lead; a changed recitation replaces the one sent.
+let savedLead="",presaleMarked=false,recitationSent=null,leadQueue=Promise.resolve();
+function saveLead(presale){const run=leadQueue.catch(()=>{}).then(()=>storeLead(presale));leadQueue=run;return run;}
+async function storeLead(presale){
+ const post=async body=>{const r=await fetch("/api/founding-application",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));return {r,d};};
+ const details=JSON.stringify(answers);
+ if(applicationId&&details===savedLead){
+  if(!presale||presaleMarked)return applicationId;
+  const {r,d}=await post({action:"presale",id:applicationId,email:answers.email});
+  if(r.ok){presaleMarked=true;return applicationId;}
+  if(r.status!==404)throw new Error(d.error||"We could not save your details.");
+ }
+ const website=content.querySelector("#application-website");
+ const {r,d}=await post({...answers,presale_interest:!!presale,website:website?website.value:""});
+ if(!r.ok)throw new Error(d.error||"We could not save your details.");
+ applicationId=d.id||"";savedLead=details;presaleMarked=!!presale;recitationSent=null;
+ if(window.miTrack)miTrack("lead_saved");
+ return applicationId;
+}
+// Sends the recitation with the lead. Recordings not set up on the server (503) count as done, so nobody is stuck.
+async function sendRecitation(){
+ if(!recitation||!applicationId||recitationSent===recitation.blob)return;
+ const blob=recitation.blob;
+ const ask=await fetch("/api/recitation-upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({application_id:applicationId,email:answers.email,type:recitation.type,size:blob.size})});
+ const slot=await ask.json().catch(()=>({}));
+ if(ask.status!==503){
+  if(!ask.ok||!slot.upload_url)throw new Error(slot.error||"");
+  const sent=await fetch(slot.upload_url,{method:"PUT",headers:{"Content-Type":recitation.type},body:blob});
+  if(!sent.ok)throw new Error("");
+ }
+ recitationSent=blob;
+}
 function emailDraftLink(){
  const subject=encodeURIComponent("Mounir Institute: Applied Maqamaat Place Request");
  const body=encodeURIComponent("Assalamu alaikum Mounir Institute,\n\nI'd like to request one of the first 30 Applied Maqamaat places. Here are my questionnaire answers:\n\nName: "+answers.name+"\nEmail: "+answers.email+"\nWhatsApp number (international format): "+answers.phone+"\nRegion: "+answers.region+"\nAge group: "+answers.age+"\nMain goal: "+answers.goal+"\nPreferred format: "+answers.format+"\nReady to start: "+answers.start+"\nLead priority: "+(answers.start.startsWith("Tomorrow")?"HIGH: ready tomorrow":"NURTURE: later timeframe")+"\n\nI understand the programme is £159/month at launch, no payment is taken now, and a place is only confirmed when Mounir Institute contacts me with enrolment details. Please consider my request in the order received.\n");
@@ -1498,26 +1532,11 @@ function showResults(){
    window.location.href=window.miTrack?miTrack.carry("checkout.html?plan=founding_presale"):"checkout.html?plan=founding_presale";
   };
   try{
-   if(!applicationId){
-    status.textContent="Saving your details before secure checkout…";
-    const response=await fetch("/api/founding-application",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...answers,presale_interest:true,website:content.querySelector("#application-website").value})});
-    const result=await response.json();if(!response.ok)throw new Error(result.error||"We could not save your details.");
-    applicationId=result.id||"";
-    if(window.miTrack)miTrack("lead_saved");
-   }
-   if(recitation&&applicationId){
+   status.textContent="Saving your details before secure checkout…";
+   await saveLead(true);
+   if(recitation&&applicationId&&recitationSent!==recitation.blob){
     status.textContent="Sending your recitation…";
-    try{
-     const ask=await fetch("/api/recitation-upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({application_id:applicationId,email:answers.email,type:recitation.type,size:recitation.blob.size})});
-     const slot=await ask.json().catch(()=>({}));
-     // Recordings not set up on the server (503): carry on, so nobody is stuck before checkout.
-     if(ask.status!==503){
-      if(!ask.ok||!slot.upload_url)throw new Error(slot.error||"");
-      const sent=await fetch(slot.upload_url,{method:"PUT",headers:{"Content-Type":recitation.type},body:recitation.blob});
-      // 409 means this recording already arrived on an earlier try.
-      if(!sent.ok&&sent.status!==409&&!/already exists/i.test(await sent.text().catch(()=>"")))throw new Error("");
-     }
-    }catch(e){
+    try{await sendRecitation();}catch(e){
      status.innerHTML="";status.append(e.message||"Your recitation didn’t send. Please try again.",document.createElement("br"));
      const skip=document.createElement("button");skip.type="button";skip.className="recite-skip";skip.textContent="Continue to checkout without it";skip.style.cssText="appearance:none;margin-top:6px;padding:4px 0;border:0;background:none;color:#d7b56d;font:inherit;text-decoration:underline;cursor:pointer";
      skip.addEventListener("click",checkout);status.append(skip);
@@ -1545,7 +1564,7 @@ function showVsl(){
 document.getElementById("begin").addEventListener("click",()=>{index=0;steps.forEach(step=>answers[step.key]="");render()});
 back.addEventListener("click",()=>{funnelStage="";next.hidden=false;back.hidden=false;if(infoStep){infoStep=false;index=steps.length-1;render()}else if(index>0){index--;render()}else{index=-1;nav.hidden=true;count.textContent="Welcome";bar.style.width="0";content.innerHTML='<h3 class="question">Your recitation journey starts here.</h3><p class="hint">Answer five quick questions to find your next step.</p><button class="cta" id="begin">Begin My Journey →</button>';document.getElementById("begin").addEventListener("click",()=>{index=0;render()})}});
 let infoStep=false;
-next.addEventListener("click",async()=>{if(funnelStage==="short-vsl"){animateResultsUnlock();return;}if(funnelStage==="results"){funnelStage="";showVsl();return;}if(index<steps.length-1){index++;render()}else if(!infoStep){infoStep=true;details()}else{const name=content.querySelector("#full-name"),email=content.querySelector("#email"),country=content.querySelector("#country-code"),phone=content.querySelector("#phone");if(!name||!email||!country||!phone||!name.value.trim()||!email.validity.valid||!email.value.trim())return;const number=whatsappNumber(country.value,phone.value);if(!number.valid)return;answers.name=name.value.trim();answers.email=email.value.trim();answers.phone=number.full;verifiedDetails=true;applicationId="";if(window.miTrack)miTrack("details_done");showResults()}});
+next.addEventListener("click",async()=>{if(funnelStage==="short-vsl"){animateResultsUnlock();return;}if(funnelStage==="results"){funnelStage="";showVsl();return;}if(index<steps.length-1){index++;render()}else if(!infoStep){infoStep=true;details()}else{const name=content.querySelector("#full-name"),email=content.querySelector("#email"),country=content.querySelector("#country-code"),phone=content.querySelector("#phone");if(!name||!email||!country||!phone||!name.value.trim()||!email.validity.valid||!email.value.trim())return;const number=whatsappNumber(country.value,phone.value);if(!number.valid)return;answers.name=name.value.trim();answers.email=email.value.trim();answers.phone=number.full;verifiedDetails=true;if(window.miTrack)miTrack("details_done");saveLead(false).then(sendRecitation).catch(()=>{});showResults()}});
 
 })();
 </script>

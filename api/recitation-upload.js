@@ -2,7 +2,8 @@
 // second recitation here first: this checks the application and returns a one-time Supabase Storage link, and the
 // browser sends the audio straight to that link, so large files never pass through Vercel (its limit is 4.5 MB).
 // Recordings are kept in the private "recitations" bucket, created here the first time it is needed, one file per
-// application, named by date, name and application id (2026-11-01/ahmed-khan-<id>.webm). The owners listen to them in
+// application and type, named by date, name and application id (2026-11-01/ahmed-khan-<id>.webm). Since 1 December
+// 2026 the recitation is sent when the lead is saved at the details step, and a new recording replaces the old one. The owners listen to them in
 // Supabase under Storage. Uses SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, like api/founding-application.js.
 const BUCKET='recitations',MAX_BYTES=20*1024*1024;
 const EXT={'audio/webm':'webm','audio/mp4':'m4a','audio/x-m4a':'m4a','audio/m4a':'m4a','audio/aac':'aac','audio/mpeg':'mp3','audio/mp3':'mp3','audio/wav':'wav','audio/x-wav':'wav','audio/wave':'wav','audio/ogg':'ogg','audio/x-caf':'caf','audio/3gpp':'3gp','audio/amr':'amr','audio/flac':'flac','audio/x-flac':'flac'};
@@ -27,7 +28,7 @@ export default async function handler(req,res){
   if(!app||Date.now()-Date.parse(app.created_at)>24*3600*1000)return res.status(403).json({error:'Please submit your application again.'});
   const slug=String(app.name||'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'applicant';
   const path=String(app.created_at).slice(0,10)+'/'+slug+'-'+id+'.'+(EXT[type]||type.split('/')[1].replace(/[^a-z0-9]/g,'')||'audio');
-  const sign=()=>fetch(base+'/storage/v1/object/upload/sign/'+BUCKET+'/'+path,{method:'POST',headers,body:'{}'});
+  const sign=()=>fetch(base+'/storage/v1/object/upload/sign/'+BUCKET+'/'+path,{method:'POST',headers:{...headers,'x-upsert':'true'},body:'{}'});
   let signed=await sign();
   if(!signed.ok){
    const detail=await signed.text();

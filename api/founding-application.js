@@ -14,6 +14,20 @@ export default async function handler(req,res){
   return res.status(200).json({email:false,phone:false});
  }
 
+ // Leads are saved when someone leaves their details (1 December 2026); Secure My Place then marks that same lead as
+ // wanting a place, which the £25 checkout needs, instead of saving a second one.
+ if(data.action==='presale'){
+  const id=String(data.id||''),email=String(data.email||'').trim().toLowerCase();
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Please submit your details again.'});
+  try{
+   const marked=await fetch(base+'?id=eq.'+id+'&email=eq.'+encodeURIComponent(email),{method:'PATCH',headers,body:JSON.stringify({presale_interest:true})});
+   if(!marked.ok){console.error('Presale mark failed',marked.status,(await marked.text()).slice(0,300));return res.status(502).json({error:'We could not save your request. Please try again.'});}
+   const rows=await marked.json();
+   if(!rows.length)return res.status(404).json({error:'Please submit your details again.'});
+   return res.status(200).json({ok:true,id:rows[0].id});
+  }catch(e){console.error('Application service unavailable');return res.status(502).json({error:'We could not save your request. Please try again.'});}
+ }
+
  if(data.website)return res.status(200).json({ok:true});
  const fields=['name','email','phone','region','age','goal','format','start'];
  for(const field of fields){if(typeof data[field]!=='string'||!data[field].trim()||data[field].length>500)return res.status(400).json({error:'Please complete all required fields.'});}

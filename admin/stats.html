@@ -67,8 +67,8 @@
   const STEPS = [["visit", "Visited the homepage"], ["plans_view", "Saw the plans"], ["quiz_start", "Started the questionnaire"],
     ["question_1", "Answered question 1"], ["question_2", "Answered question 2"], ["question_3", "Answered question 3"],
     ["question_4", "Answered question 4"], ["question_5", "Answered question 5"], ["details_view", "Reached the details step"],
-    ["recitation_added", "Added a recitation"], ["details_done", "Left their details"], ["secure_click", "Pressed Secure My Place"],
-    ["lead_saved", "Saved as a lead"], ["checkout_view", "Opened checkout"], ["checkout_open", "Payment form shown"], ["paid", "Paid"]];
+    ["recitation_added", "Added a recitation"], ["details_done", "Left their details"], ["lead_saved", "Saved as a lead"],
+    ["secure_click", "Pressed Secure My Place"], ["checkout_view", "Opened checkout"], ["checkout_open", "Payment form shown"], ["paid", "Paid"]];
   const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 + "%" : "–";
   const n = v => v == null ? "–" : String(v);
   function card(value, label) { const d = document.createElement("div"); d.className = "stat"; const s = document.createElement("strong"); s.textContent = value; const l = document.createElement("span"); l.textContent = label; d.append(s, l); return d; }
