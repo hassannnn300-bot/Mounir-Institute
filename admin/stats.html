@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Stats | Mounir Institute owners</title>
+<link rel="icon" href="/assets/icons/favicon-v3.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192-v3.png"><link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-v3.png">
+<link rel="stylesheet" href="/admin/admin.css?v=20261201a">
+</head>
+<body>
+<header><span class="eyebrow">Mounir Institute · Owners</span><h1>Stats</h1>
+ <nav class="owner-nav" aria-label="Owners' pages"><a href="/admin/leads.html">Leads</a><a href="/admin/stats.html" aria-current="page">Stats</a><a href="/admin/refunds.html">Holding payments</a></nav>
+</header>
+<main>
+ <section class="panel" id="unlock">
+  <label for="token">Access token</label>
+  <div class="row"><input id="token" type="password" autocomplete="off" placeholder="Paste the owners’ access token"><button id="unlock-button" type="button">Unlock</button></div>
+  <p class="note">The token is the ADMIN_API_TOKEN set in Vercel. It is kept in this tab only and forgotten when the tab closes.</p>
+ </section>
+ <div class="msg" id="message" role="status" aria-live="polite"></div>
+ <div id="list" hidden>
+  <section class="panel">
+   <div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <div class="row"><label for="days" style="margin:0">Period</label><select id="days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></div>
+    <div class="row"><button class="secondary" id="refresh" type="button">Refresh</button><button class="secondary" id="forget" type="button">Forget token</button></div>
+   </div>
+   <div class="stats" id="cards"></div>
+   <p class="note" id="note"></p>
+  </section>
+  <section class="panel">
+   <h2 class="section-title">The funnel</h2>
+   <p class="note">How many visits reached each step. The bar and first percentage compare with all visits; the second compares with the step before, so a big drop shows where people leave.</p>
+   <table><thead><tr><th>Step</th><th class="num">Visits</th><th>Of all visits</th><th class="num">From step before</th></tr></thead><tbody id="funnel"></tbody></table>
+  </section>
+  <section class="panel">
+   <h2 class="section-title">Where visits came from</h2>
+   <p class="note">“Direct” means no ad tag and no referring site (typed in, a bookmark, or an app that hides where it came from, like WhatsApp). Tag every advert link with the link maker below so each campaign shows up here by name.</p>
+   <table><thead><tr><th>Source · campaign</th><th class="num">Visits</th><th class="num">Started</th><th class="num">Details</th><th class="num">Leads</th><th class="num">Checkout</th><th class="num">Paid</th><th class="num">Visit → lead</th></tr></thead><tbody id="sources"></tbody></table>
+  </section>
+  <section class="panel">
+   <h2 class="section-title">By day</h2>
+   <table><thead><tr><th>Day</th><th class="num">Visits</th><th class="num">Started</th><th class="num">Leads</th><th class="num">Paid</th></tr></thead><tbody id="daily"></tbody></table>
+  </section>
+  <section class="panel">
+   <h2 class="section-title">Advert link maker</h2>
+   <p class="note">Use a link like this in every advert, post or bio so its visits, leads and payments are counted against it above.</p>
+   <div class="row" style="margin:10px 0">
+    <select id="src" aria-label="Where the link goes"><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="youtube">YouTube</option><option value="google">Google</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option></select>
+    <select id="med" aria-label="Paid or free"><option value="paid">Paid advert</option><option value="social">Free post or bio</option></select>
+    <input id="camp" placeholder="Campaign name, e.g. december-launch" autocomplete="off">
+   </div>
+   <div class="row"><input id="made" readonly aria-label="Your link"><button id="copy" type="button">Copy link</button></div>
+  </section>
+  <section class="panel">
+   <h2 class="section-title">Pages, countries and devices</h2>
+   <p class="note">For traffic on every page (top pages, countries, browsers, devices and referring sites), open <a href="https://vercel.com/hassannnn300-7147/mounir-institute/analytics" target="_blank" rel="noopener">Vercel Web Analytics</a>. Neither it nor this page uses cookies.</p>
+   <div class="stats" id="devices"></div>
+  </section>
+ </div>
+</main>
+<script src="/admin/admin.js?v=20261201a"></script>
+<script>
+(() => {
+  const { api, cell, show } = window.miOwners;
+  const $ = id => document.getElementById(id);
+  const STEPS = [["visit", "Visited the homepage"], ["plans_view", "Saw the plans"], ["quiz_start", "Started the questionnaire"],
+    ["question_1", "Answered question 1"], ["question_2", "Answered question 2"], ["question_3", "Answered question 3"],
+    ["question_4", "Answered question 4"], ["question_5", "Answered question 5"], ["details_view", "Reached the details step"],
+    ["recitation_added", "Added a recitation"], ["details_done", "Left their details"], ["secure_click", "Pressed Secure My Place"],
+    ["lead_saved", "Saved as a lead"], ["checkout_view", "Opened checkout"], ["checkout_open", "Payment form shown"], ["paid", "Paid"]];
+  const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 + "%" : "–";
+  const n = v => v == null ? "–" : String(v);
+  function card(value, label) { const d = document.createElement("div"); d.className = "stat"; const s = document.createElement("strong"); s.textContent = value; const l = document.createElement("span"); l.textContent = label; d.append(s, l); return d; }
+  function bar(share) { const b = document.createElement("div"); b.className = "bar"; const i = document.createElement("i"); i.style.width = Math.max(0, Math.min(100, share)) + "%"; b.append(i); return b; }
+  function num(label, value) { const td = cell(label, n(value)); td.className = "num"; return td; }
+  function empty(body, cols, text) { const tr = document.createElement("tr"); const td = cell("", text); td.colSpan = cols; tr.append(td); body.append(tr); }
+
+  async function load() {
+    const data = await api("/api/admin-stats?days=" + $("days").value);
+    const f = data.funnel || { steps: {}, sources: [], devices: {}, days: [], paid_by_plan: {} };
+    const s = f.steps || {}, visits = s.visit || 0;
+    $("cards").replaceChildren(card(n(visits), "Homepage visits"), card(n(s.quiz_start || 0), "Started the questionnaire"),
+      card(n(data.leads), "Leads saved"), card(n(data.paidHolds), "Paid £25 holds"), card(pct(s.lead_saved || 0, visits), "Visits that became leads"),
+      card(n((f.paid_by_plan || {}).recorded || 0), "Recorded course sales"));
+    $("note").textContent = data.note || "Leads and paid holds come from the database; the rest are visits counted since tracking began on 1 December 2026.";
+
+    const funnel = $("funnel"); funnel.replaceChildren();
+    let before = null;
+    STEPS.forEach(([key, label]) => {
+      const v = s[key] || 0, tr = document.createElement("tr");
+      const share = document.createElement("div"); share.style.cssText = "display:flex;gap:10px;align-items:center";
+      const t = document.createElement("span"); t.textContent = pct(v, visits); t.style.minWidth = "52px";
+      share.append(bar(visits ? v / visits * 100 : 0), t);
+      tr.append(cell("Step", label), num("Visits", v), cell("Of all visits", share), cell("From step before", before == null ? "–" : pct(v, before)));
+      tr.lastChild.className = "num"; funnel.append(tr); before = v;
+    });
+
+    const sources = $("sources"); sources.replaceChildren();
+    (f.sources || []).forEach(r => {
+      const tr = document.createElement("tr");
+      tr.append(cell("Source", r.source + (r.campaign ? " · " + r.campaign : "")), num("Visits", r.visits), num("Started", r.started), num("Details", r.details),
+        num("Leads", r.leads), num("Checkout", r.checkouts), num("Paid", r.paid), num("Visit → lead", pct(r.leads, r.visits)));
+      sources.append(tr);
+    });
+    if (!(f.sources || []).length) empty(sources, 8, "No visits counted yet in this period.");
+
+    const daily = $("daily"); daily.replaceChildren();
+    (f.days || []).slice().reverse().forEach(r => {
+      const tr = document.createElement("tr");
+      tr.append(cell("Day", new Date(r.day + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })),
+        num("Visits", r.visits), num("Started", r.started), num("Leads", r.leads), num("Paid", r.paid));
+      daily.append(tr);
+    });
+    if (!(f.days || []).length) empty(daily, 5, "No visits counted yet in this period.");
+
+    const d = f.devices || {};
+    $("devices").replaceChildren(card(n(d.phone || 0), "Phone visits"), card(n(d.tablet || 0), "Tablet visits"), card(n(d.desktop || 0), "Desktop visits"));
+  }
+
+  // The advert link maker.
+  const slug = v => v.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  function make() {
+    const u = new URL("https://www.mounirinstitute.com/");
+    u.searchParams.set("utm_source", $("src").value);
+    u.searchParams.set("utm_medium", $("med").value);
+    if (slug($("camp").value)) u.searchParams.set("utm_campaign", slug($("camp").value));
+    $("made").value = u.href;
+  }
+  ["src", "med", "camp"].forEach(id => $(id).addEventListener("input", make)); make();
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("made").value); show("Link copied."); } catch (e) { $("made").select(); show("Select the link and copy it.", true); }
+  });
+  $("days").addEventListener("change", () => $("refresh").click());
+
+  window.miOwners.unlock(load);
+})();
+</script>
+</body>
+</html>

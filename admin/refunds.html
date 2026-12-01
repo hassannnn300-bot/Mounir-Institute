@@ -38,9 +38,12 @@ th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .actions button{padding:9px 12px;font-size:13px}
 @media(max-width:760px){thead{display:none}table,tbody,tr,td{display:block;width:100%}tr{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;padding:6px 4px}td{border:0;padding:8px 10px}td::before{content:attr(data-label);display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}}
 </style>
+<link rel="stylesheet" href="/admin/admin.css?v=20261201a">
 </head>
 <body>
-<header><span class="eyebrow">Mounir Institute · Owners</span><h1>Applied Maqamaat holding payments</h1></header>
+<header><span class="eyebrow">Mounir Institute · Owners</span><h1>Applied Maqamaat holding payments</h1>
+ <nav class="owner-nav" aria-label="Owners' pages"><a href="/admin/leads.html">Leads</a><a href="/admin/stats.html">Stats</a><a href="/admin/refunds.html" aria-current="page">Holding payments</a></nav>
+</header>
 <main>
  <section class="panel" id="unlock">
   <label for="token">Access token</label>

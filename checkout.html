@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/assets/site.css?v=20261101j">
+<script defer src="/_vercel/insights/script.js"></script>
+<script src="/assets/track.js?v=20261201a"></script>
 <script src="/assets/site.js?v=20261101a" defer></script>
 <meta name="theme-color" content="#090909">
 <meta name="description" content="Secure Mounir Institute checkout for Qur'an Maqamaat learning.">
@@ -305,6 +307,7 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
   };
   const key = new URLSearchParams(location.search).get("plan");
   const planKey = Object.prototype.hasOwnProperty.call(plans,key) ? key : "recorded";
+  if(window.miTrack) miTrack("checkout_view", planKey);
   const plan = plans[planKey];
   const status = document.getElementById("status");
   const button = document.getElementById("start-payment");
@@ -370,7 +373,8 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
         response = await fetch(new URL("/api/create-checkout-session", window.location.origin).href, {
           method:"POST",
           headers:{"Content-Type":"application/json"},
-          body:JSON.stringify(planKey==="recorded" ? {plan:planKey,email,digital_consent:true} : {plan:planKey,email})
+          body:JSON.stringify(Object.assign(planKey==="recorded" ? {plan:planKey,email,digital_consent:true} : {plan:planKey,email},
+            window.miTrack ? {track:Object.assign({v:miTrack.visit}, miTrack.source)} : {}))
         });
       } catch (networkError) {
         throw new Error("We could not reach secure checkout. Please check your connection and try again.");
@@ -394,6 +398,7 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
       const checkout = await stripe.initEmbeddedCheckout({fetchClientSecret: async () => data.clientSecret});
       checkout.mount("#embedded-checkout");
       checkoutMounted = true;
+      if(window.miTrack) miTrack("checkout_open", planKey);
       if(consentBox) consentBox.disabled = true;
       button.hidden = true;
       showStatus("Your payment form is ready below.");

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Leads | Mounir Institute owners</title>
+<link rel="icon" href="/assets/icons/favicon-v3.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192-v3.png"><link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-v3.png">
+<link rel="stylesheet" href="/admin/admin.css?v=20261201a">
+</head>
+<body>
+<header><span class="eyebrow">Mounir Institute · Owners</span><h1>Leads</h1>
+ <nav class="owner-nav" aria-label="Owners' pages"><a href="/admin/leads.html" aria-current="page">Leads</a><a href="/admin/stats.html">Stats</a><a href="/admin/refunds.html">Holding payments</a></nav>
+</header>
+<main>
+ <section class="panel" id="unlock">
+  <label for="token">Access token</label>
+  <div class="row"><input id="token" type="password" autocomplete="off" placeholder="Paste the owners’ access token"><button id="unlock-button" type="button">Unlock</button></div>
+  <p class="note">The token is the ADMIN_API_TOKEN set in Vercel. It is kept in this tab only and forgotten when the tab closes.</p>
+ </section>
+ <div class="msg" id="message" role="status" aria-live="polite"></div>
+ <section class="panel" id="list" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px">
+   <p class="note" id="summary" style="margin:0"></p>
+   <div class="row"><button class="secondary" id="download" type="button">Download spreadsheet (CSV)</button><button class="secondary" id="refresh" type="button">Refresh</button><button class="secondary" id="forget" type="button">Forget token</button></div>
+  </div>
+  <div class="row" style="margin-bottom:14px"><input id="search" type="search" placeholder="Search by name, email, number or answer" autocomplete="off"><select id="filter" aria-label="Show"><option value="all">Everyone</option><option value="paid">Paid the £25 hold</option><option value="unpaid">Not paid yet</option><option value="recording">Sent a recitation</option></select></div>
+  <table><thead><tr><th>Lead</th><th>Contact</th><th>Answers</th><th>£25 hold</th><th>Recitation</th></tr></thead><tbody id="rows"></tbody></table>
+  <p class="note" style="margin-top:14px">A lead is saved when someone finishes the questionnaire and presses “Secure My Place”. Each time someone does that is listed, so a person who tried twice appears twice. Recordings open in a new tab through a private link that stops working after an hour.</p>
+ </section>
+</main>
+<script src="/admin/admin.js?v=20261201a"></script>
+<script>
+(() => {
+  const { api, when, cell, sub, show, hideMessage, unlock } = window.miOwners;
+  const rowsBody = document.getElementById("rows"), summary = document.getElementById("summary");
+  const search = document.getElementById("search"), filter = document.getElementById("filter");
+  let leads = [];
+
+  const holdText = h => !h ? "None" : h.state === "paid" ? "Paid" : h.state === "refunded" ? "Refunded" : "Started, unpaid";
+  const whatsapp = phone => "https://wa.me/" + String(phone || "").replace(/\D/g, "");
+  function link(href, text, newTab) { const a = document.createElement("a"); a.href = href; a.textContent = text; if (newTab) { a.target = "_blank"; a.rel = "noopener"; } return a; }
+  function line(...parts) { const d = document.createElement("div"); parts.forEach(p => d.append(p)); return d; }
+
+  function shown() {
+    const q = search.value.trim().toLowerCase(), f = filter.value;
+    return leads.filter(l => {
+      if (f === "paid" && !(l.hold && l.hold.state === "paid")) return false;
+      if (f === "unpaid" && l.hold && l.hold.state === "paid") return false;
+      if (f === "recording" && !l.recording) return false;
+      if (!q) return true;
+      return [l.name, l.email, l.phone, l.region, l.age, l.goal, l.format, l.start].join(" ").toLowerCase().includes(q);
+    });
+  }
+
+  function render() {
+    const list = shown();
+    rowsBody.replaceChildren();
+    const paid = leads.filter(l => l.hold && l.hold.state === "paid").length;
+    summary.textContent = leads.length + " lead" + (leads.length === 1 ? "" : "s") + " · " + paid + " paid the £25 hold · " + leads.filter(l => l.recording).length + " sent a recitation" + (list.length !== leads.length ? " · showing " + list.length : "");
+    if (!list.length) { const tr = document.createElement("tr"); const td = cell("", leads.length ? "No leads match." : "No leads yet."); td.colSpan = 5; tr.append(td); rowsBody.append(tr); return; }
+    list.forEach(l => {
+      const tr = document.createElement("tr");
+      tr.append(cell("Lead", l.name || "Unknown", sub(when(l.createdAt)), sub("Status: " + (l.status || "requested"))));
+      tr.append(cell("Contact", line(link("mailto:" + l.email, l.email || "")), line(link(whatsapp(l.phone), (l.phone || "") + " (WhatsApp)", true))));
+      tr.append(cell("Answers", line(l.goal || ""), sub(l.format || ""), sub("Ready: " + (l.start || "")), sub((l.region || "") + " · " + (l.age || ""))));
+      const h = l.hold;
+      tr.append(cell("£25 hold", holdText(h), sub(h && h.paidAt ? "Paid " + when(h.paidAt) : h && h.refundedAt ? "Refunded " + when(h.refundedAt) : "")));
+      const rec = document.createElement("div");
+      if (l.recording) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "secondary small"; b.textContent = "Listen";
+        b.addEventListener("click", async () => {
+          b.disabled = true;
+          // Open the tab straight away so the browser does not block it as a pop-up, then send it to the private link.
+          const tab = window.open("about:blank", "_blank");
+          try { const data = await api("/api/admin-leads?recording=" + encodeURIComponent(l.recording)); if (tab) tab.location = data.url; else location.href = data.url; }
+          catch (error) { if (tab) tab.close(); show(error.message, true); }
+          b.disabled = false;
+        });
+        rec.append(b);
+      } else rec.append(sub("None"));
+      tr.append(cell("Recitation", rec));
+      rowsBody.append(tr);
+    });
+  }
+
+  // Cells that start with = + - or @ are prefixed with ' so a spreadsheet shows them as text instead of running them.
+  // WhatsApp numbers (+44...) are left as they are, as a plain number cannot run anything, and a wa.me link is added.
+  function csv() {
+    const head = ["Date", "Name", "Email", "WhatsApp", "WhatsApp link", "Region", "Age", "Goal", "Format", "Ready to start", "Status", "£25 hold", "Paid at", "Recitation"];
+    const safe = v => { let s = v == null ? "" : String(v); if (/^[=+\-@]/.test(s) && !/^\+\d{7,15}$/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const rows = shown().map(l => [when(l.createdAt), l.name, l.email, l.phone, l.phone ? whatsapp(l.phone) : "", l.region, l.age, l.goal, l.format, l.start, l.status, holdText(l.hold), l.hold && l.hold.paidAt ? when(l.hold.paidAt) : "", l.recording ? "Yes" : "No"]);
+    const blob = new Blob(["﻿" + [head, ...rows].map(r => r.map(safe).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mounir-institute-leads-" + new Date().toISOString().slice(0, 10) + ".csv"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+
+  search.addEventListener("input", render); filter.addEventListener("change", render);
+  document.getElementById("download").addEventListener("click", csv);
+  unlock(async () => { leads = (await api("/api/admin-leads")).leads || []; render(); });
+})();
+</script>
+</body>
+</html>

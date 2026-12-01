@@ -1,0 +1,94 @@
+import { timingSafeEqual } from "node:crypto";
+
+// Owners' endpoint for leads (1 December 2026): everyone who reached "Secure My Place" in the questionnaire.
+//   GET                  lists the newest 1000 applications with their answers, their £25 hold (if any) and whether
+//                        a recitation was uploaded.
+//   GET ?recording=PATH  returns a link to that recitation in the private "recitations" bucket, valid for an hour.
+// Protected by ADMIN_API_TOKEN, sent as "Authorization: Bearer <token>", like /api/admin-holding-payments.
+// Used by /admin/leads.html.
+
+const SELECT = "id,created_at,name,email,phone,region,age,goal,format,start,presale_interest,status," +
+  "reservations:founding_reservations(state,paid_at,refunded_at)";
+const BUCKET = "recitations";
+
+function authorised(req) {
+  const expected = (process.env.ADMIN_API_TOKEN || "").trim();
+  const header = typeof req.headers.authorization === "string" ? req.headers.authorization : "";
+  const given = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!expected || !given) return false;
+  const a = Buffer.from(given), b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// The hold that matters most: paid, then refunded, then an unpaid hold.
+function hold(reservations) {
+  const rows = Array.isArray(reservations) ? reservations : [];
+  return rows.find(r => r.state === "paid") || rows.find(r => r.state === "refunded") || rows.find(r => r.state === "held") || null;
+}
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+  const token = (process.env.ADMIN_API_TOKEN || "").trim();
+  if (token.length < 24) {
+    return res.status(503).json({ error: "Owners' access is not set up yet. Add ADMIN_API_TOKEN (at least 24 characters) in Vercel and redeploy." });
+  }
+  if (!authorised(req)) return res.status(401).json({ error: "Not authorised." });
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return res.status(503).json({ error: "Supabase is not configured." });
+
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
+  const headers = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
+
+  try {
+    const recording = typeof req.query.recording === "string" ? req.query.recording : "";
+    if (recording) {
+      // Only paths shaped like the ones api/recitation-upload.js makes.
+      if (!/^\d{4}-\d{2}-\d{2}\/[a-z0-9-]+\.[a-z0-9]+$/.test(recording)) return res.status(400).json({ error: "Invalid recording." });
+      const signed = await fetch(base + "/storage/v1/object/sign/" + BUCKET + "/" + recording, { method: "POST", headers, body: JSON.stringify({ expiresIn: 3600 }) });
+      const data = signed.ok ? await signed.json() : null;
+      const link = data && (data.signedURL || data.signedUrl);
+      if (!link) return res.status(404).json({ error: "That recording could not be found." });
+      return res.status(200).json({ url: base + "/storage/v1" + link });
+    }
+
+    const list = await fetch(base + "/rest/v1/founding_applications?select=" + encodeURIComponent(SELECT) + "&order=created_at.desc&limit=1000", { headers });
+    if (!list.ok) {
+      console.error("Leads: could not read applications", list.status, (await list.text()).slice(0, 300));
+      return res.status(502).json({ error: "Could not read the leads from Supabase. If Supabase is having an outage, try again later." });
+    }
+    const rows = await list.json();
+
+    // Recitations are filed by the day the application was made (YYYY-MM-DD/name-<application id>.ext), so list
+    // those day folders and match files to applications by id. A missing bucket just means none were sent yet.
+    const recordings = {};
+    const days = [...new Set(rows.map(r => String(r.created_at).slice(0, 10)))].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 120);
+    await Promise.all(days.map(async day => {
+      const found = await fetch(base + "/storage/v1/object/list/" + BUCKET, { method: "POST", headers, body: JSON.stringify({ prefix: day, limit: 1000 }) });
+      if (!found.ok) return;
+      for (const file of await found.json()) {
+        const match = /-([0-9a-f-]{36})\.[a-z0-9]+$/.exec(file.name || "");
+        if (match) recordings[match[1]] = day + "/" + file.name;
+      }
+    }));
+
+    return res.status(200).json({
+      leads: rows.map(r => {
+        const h = hold(r.reservations);
+        return {
+          id: r.id, createdAt: r.created_at, name: r.name, email: r.email, phone: r.phone,
+          region: r.region, age: r.age, goal: r.goal, format: r.format, start: r.start,
+          status: r.status, presaleInterest: r.presale_interest,
+          hold: h ? { state: h.state, paidAt: h.paid_at, refundedAt: h.refunded_at } : null,
+          recording: recordings[r.id] || null
+        };
+      })
+    });
+  } catch (e) {
+    console.error("Leads: Supabase unavailable");
+    return res.status(502).json({ error: "Could not reach Supabase. If it is having an outage, try again later." });
+  }
+}

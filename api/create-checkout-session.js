@@ -164,7 +164,15 @@ export default async function handler(req, res) {
   params.set("branding_settings[button_color]", "#D7B56D");
   params.set("branding_settings[display_name]", "Mounir Institute");
   params.set("mode", plan.mode);
-  params.set("return_url", baseUrl + "/checkout-success.html?session_id={CHECKOUT_SESSION_ID}");
+  // Visit statistics (assets/track.js): the visit id and source go into Stripe's metadata, so payments show where they
+  // came from, and onto the return link, so the success page counts the payment against the same visit.
+  const track = body.track && typeof body.track === "object" ? body.track : {};
+  const tag = v => String(v || "").toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  const visitId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(String(track.v || "")) ? String(track.v) : "";
+  const tags = [["utm_source", tag(track.source)], ["utm_medium", tag(track.medium)], ["utm_campaign", tag(track.campaign)], ["utm_content", tag(track.content)]].filter(t => t[1]);
+  let back = baseUrl + "/checkout-success.html?session_id={CHECKOUT_SESSION_ID}";
+  if (visitId) back += "&v=" + visitId + tags.map(t => "&" + t[0] + "=" + t[1]).join("");
+  params.set("return_url", back);
   params.set("line_items[0][quantity]", "1");
   params.set("line_items[0][price_data][currency]", "gbp");
   params.set("line_items[0][price_data][unit_amount]", String(plan.amount));
@@ -184,6 +192,8 @@ export default async function handler(req, res) {
     params.set("expires_at",String(Math.floor(Date.now()/1000)+1800));
   }
   params.set("metadata[site]", "mounir-institute");
+  if (visitId) params.set("metadata[visit_id]", visitId);
+  for (const [k, v] of tags) params.set("metadata[" + k + "]", v);
   if (body.plan === "recorded") {
     const consentAt = new Date().toISOString();
     const consentRecord = [
