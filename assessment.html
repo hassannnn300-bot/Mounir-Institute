@@ -326,12 +326,12 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
 </div>
 <div class="field" id="assessment-recite"></div>
 <div class="field"><label for="notes">Anything you would like us to know? (optional)</label><textarea id="notes" name="notes" rows="3" placeholder="For example, your recitation experience or what you hope to improve."></textarea></div>
-<p class="fineprint">Your email draft and audio download will be prepared. Attach the audio before sending.</p>
+<p class="fineprint">Your answers and recitation go straight to our teachers. Your email app then opens with your answers, so we can reply to you by email.</p>
 </section>
 <div class="error" id="form-error" role="alert"></div>
 <div class="actions" id="form-actions"><button class="btn secondary" id="back-btn" type="button" disabled>Back</button><a class="btn secondary home-middle" href="index.html#top">Return to home</a><button class="btn" id="next-btn" type="button">Continue →</button></div>
 </form>
-<section class="section-card success" id="success-state"><h2>Thank you for completing your assessment.</h2><p id="standard-thanks">Attach your downloaded recording to the email draft and send it to complete your submission. Our team will review your assessment and get back to you.</p><div class="notice" id="fundamentals-recommendation" hidden><strong>Recommended next step</strong><p>We recommend strengthening your Maqamaat foundations with our <strong>Applied Maqamaat: Guided Learning (£159/month)</strong> before applying for mentoring again.</p><a class="btn" href="index.html#journey">Explore the £159/month programme →</a></div><div class="actions" style="margin-top:24px"><a class="btn secondary" href="index.html#top">← Return to home</a></div></section>
+<section class="section-card success" id="success-state"><h2>Thank you for completing your assessment.</h2><p id="standard-thanks">Our team will review your assessment and get back to you.</p><div class="notice" id="fundamentals-recommendation" hidden><strong>Recommended next step</strong><p>We recommend strengthening your Maqamaat foundations with our <strong>Applied Maqamaat: Guided Learning (£159/month)</strong> before applying for mentoring again.</p><a class="btn" href="index.html#journey">Explore the £159/month programme →</a></div><div class="actions" style="margin-top:24px"><a class="btn secondary" href="index.html#top">← Return to home</a></div></section>
 </main>
 <footer class="footer mi-footer mi-foot" id="contact"><div class="mf-inner">
 <a class="mf-brand" href="index.html#top" aria-label="Mounir Institute home"><img src="/assets/mounir-emblem.webp?v=20261031" alt="" width="388" height="480" loading="lazy" decoding="async"><span class="mf-name">Mounir Institute</span></a>
@@ -369,12 +369,30 @@ function validStep(){if(current===0&&!selected('q1'))return 'Please choose an an
 back.addEventListener('click',()=>{if(current>0)showStep(current-1)});
 next.addEventListener('click',()=>{const msg=validStep();const ee=document.getElementById('assessment-email-error'),pe=document.getElementById('assessment-phone-error');ee.hidden=pe.hidden=true;if(msg&&current===3){if(/email/i.test(msg)){ee.textContent=msg;ee.hidden=false;document.getElementById('email').focus();return}if(/WhatsApp|country|phone/i.test(msg)){pe.textContent=msg;pe.hidden=false;document.getElementById('phone').focus();return}}if(msg){error.textContent=msg;error.style.display='block';return}if(current<steps.length-1){showStep(current+1);return}verifyAssessmentDuplicates()});
 function verifyAssessmentDuplicates(){prepareSubmission()}
-async function prepareSubmission(){reciteControl.stop();if(window.miTrack&&recitation)miTrack("assessment_done");const blob=recitation&&recitation.blob;const name=recitation&&recitation.source==='uploaded'?recitation.name:'Mounir-Institute-Recitation.'+(recitation&&/mp4|aac|m4a/.test(recitation.type)?'m4a':recitation&&/ogg/.test(recitation.type)?'ogg':'webm');if(!blob){error.textContent='Please add your recording first.';error.style.display='block';return}
+// Since 2 December 2026 the answers and the recitation are saved through /api/assessment and go straight to the
+// owners' Leads page. The email draft still opens with the answers (so we can reply by email and the inbox shows a new
+// assessment), but nothing needs attaching. If saving fails, the page falls back to downloading the recording for the
+// applicant to attach to that email, as it did before.
+async function prepareSubmission(){reciteControl.stop();const blob=recitation&&recitation.blob;const name=recitation&&recitation.source==='uploaded'?recitation.name:'Mounir-Institute-Recitation.'+(recitation&&/mp4|aac|m4a/.test(recitation.type)?'m4a':recitation&&/ogg/.test(recitation.type)?'ogg':'webm');if(!blob){error.textContent='Please add your recording first.';error.style.display='block';return}
+if(window.miTrack)miTrack("assessment_done");
 const countryCode=document.getElementById('country-code').value;const answers={Name:document.getElementById('full-name').value.trim(),Email:document.getElementById('email').value.trim(),WhatsApp:whatsappNumber(countryCode,document.getElementById('phone').value).full,'Question 1':selected('q1'),'Question 2':[...form.querySelectorAll('input[name="q2"]:checked')].map(x=>x.value).join(', ')||'Not selected','Question 3':selected('q3'),Notes:document.getElementById('notes').value.trim()||'None'};
-const vip=new URLSearchParams(location.search).get('programme')==='vip';const body='MOUNIR INSTITUTE · '+(vip?'MAQAMAAT MASTERY ASSESSMENT':'1-TO-1 RECITATION ASSESSMENT')+'\n\n'+Object.entries(answers).map(([k,v])=>k+': '+v).join('\n')+'\n\nPlease find my recitation recording attached.';
-const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
-const subject=encodeURIComponent((vip?'Maqamaat Mastery Assessment: ':'1-to-1 Recitation Assessment: ')+answers.Name);const mailBody=encodeURIComponent(body);const q1Strong=answers['Question 1']==='Melodic pathways that shape vocal expression while preserving tajweed';const q3=answers['Question 3'];const q2StillLearning=answers['Question 2'].includes('I’m still learning');const needsFoundations=!q1Strong||q3==='I have not started learning Maqamaat yet'||(q2StillLearning&&q3==='I know a little, but need guidance to apply it');if(needsFoundations){document.getElementById('fundamentals-recommendation').hidden=false;document.getElementById('standard-thanks').textContent='Attach your downloaded recording to the email draft and send it to complete your submission.';}document.getElementById('assessment-intro').hidden=true;document.getElementById('success-state').style.display='block';form.style.display='none';document.getElementById('success-state').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>{window.location.href='mailto:info@mounirinstitute.com?subject='+subject+'&body='+mailBody;},800);
+const vip=new URLSearchParams(location.search).get('programme')==='vip';const q1Strong=answers['Question 1']==='Melodic pathways that shape vocal expression while preserving tajweed';const q3=answers['Question 3'];const q2StillLearning=answers['Question 2'].includes('I’m still learning');const needsFoundations=!q1Strong||q3==='I have not started learning Maqamaat yet'||(q2StillLearning&&q3==='I know a little, but need guidance to apply it');
+next.disabled=back.disabled=true;next.textContent='Sending your assessment…';error.style.display='none';
+let sent=false;
+try{
+ const r=await fetch('/api/assessment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({programme:vip?'mastery':'one_to_one',name:answers.Name,email:answers.Email,phone:answers.WhatsApp,q1:answers['Question 1'],q2:answers['Question 2'],q3:answers['Question 3'],notes:document.getElementById('notes').value.trim(),foundations_recommended:needsFoundations,type:recitation.type,size:blob.size})});
+ const d=await r.json().catch(()=>({}));
+ if(r.ok&&d.upload_url){const put=await fetch(d.upload_url,{method:'PUT',headers:{'Content-Type':recitation.type},body:blob});sent=put.ok;}
+}catch(e){}
+if(!sent){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+const body='MOUNIR INSTITUTE · '+(vip?'MAQAMAAT MASTERY ASSESSMENT':'1-TO-1 RECITATION ASSESSMENT')+'\n\n'+Object.entries(answers).map(([k,v])=>k+': '+v).join('\n')+'\n\n'+(sent?'My recitation was sent through the website.':'Please find my recitation recording attached.');
+const subject=encodeURIComponent((vip?'Maqamaat Mastery Assessment: ':'1-to-1 Recitation Assessment: ')+answers.Name);const mailBody=encodeURIComponent(body);
+const thanks=sent?'Your answers and recitation have reached our teachers. Your email app will now open with your answers: press Send so we can reply to you by email.':'Your recitation has been downloaded to your device. Attach it to the email draft that opens and send it to complete your submission.';
+document.getElementById('standard-thanks').textContent=thanks+(needsFoundations?'':' Our team will review your assessment and get back to you.');
+if(needsFoundations)document.getElementById('fundamentals-recommendation').hidden=false;
+document.getElementById('assessment-intro').hidden=true;document.getElementById('success-state').style.display='block';form.style.display='none';document.getElementById('success-state').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>{window.location.href='mailto:info@mounirinstitute.com?subject='+subject+'&body='+mailBody;},sent?1600:800);
 }
+
 showStep(0);
 if(window.miTrack)miTrack("assessment_view");
 })();

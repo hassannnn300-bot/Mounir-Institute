@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 
-// Owners' endpoint for leads (1 December 2026): everyone who reached "Secure My Place" in the questionnaire.
+// Owners' endpoint for leads (1 December 2026): everyone who left their details in the questionnaire.
 //   GET                  lists the newest 1000 applications with their answers, their £25 hold (if any) and whether
-//                        a recitation was uploaded.
+//                        a recitation was uploaded, plus (since 2 December 2026) the newest 500 1-to-1 and Maqamaat
+//                        Mastery assessments from assessment.html (docs/assessments.sql) with their recordings.
 //   GET ?recording=PATH  returns a link to that recitation in the private "recitations" bucket, valid for an hour.
 // Protected by ADMIN_API_TOKEN, sent as "Authorization: Bearer <token>", like /api/admin-holding-payments.
 // Used by /admin/leads.html.
@@ -47,7 +48,7 @@ export default async function handler(req, res) {
     const recording = typeof req.query.recording === "string" ? req.query.recording : "";
     if (recording) {
       // Only paths shaped like the ones api/recitation-upload.js makes.
-      if (!/^\d{4}-\d{2}-\d{2}\/[a-z0-9-]+\.[a-z0-9]+$/.test(recording)) return res.status(400).json({ error: "Invalid recording." });
+      if (!/^(assessments\/)?\d{4}-\d{2}-\d{2}\/[a-z0-9-]+\.[a-z0-9]+$/.test(recording)) return res.status(400).json({ error: "Invalid recording." });
       const signed = await fetch(base + "/storage/v1/object/sign/" + BUCKET + "/" + recording, { method: "POST", headers, body: JSON.stringify({ expiresIn: 3600 }) });
       const data = signed.ok ? await signed.json() : null;
       const link = data && (data.signedURL || data.signedUrl);
@@ -62,10 +63,18 @@ export default async function handler(req, res) {
     }
     const rows = await list.json();
 
+    // Assessments. Until docs/assessments.sql has been run the table is missing, which just means none yet.
+    const assessed = await fetch(base + "/rest/v1/assessments?select=*&order=created_at.desc&limit=500", { headers });
+    if (!assessed.ok && assessed.status !== 404) console.error("Leads: could not read assessments", assessed.status, (await assessed.text()).slice(0, 300));
+    const assessments = assessed.ok ? await assessed.json() : [];
+
     // Recitations are filed by the day the application was made (YYYY-MM-DD/name-<application id>.ext), so list
     // those day folders and match files to applications by id. A missing bucket just means none were sent yet.
+    // Assessment recordings are filed the same way under assessments/.
     const recordings = {};
-    const days = [...new Set(rows.map(r => String(r.created_at).slice(0, 10)))].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 120);
+    const dayOf = r => String(r.created_at).slice(0, 10);
+    const days = [...new Set([...rows.map(dayOf), ...assessments.map(r => "assessments/" + dayOf(r))])]
+      .filter(d => /^(assessments\/)?\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 240);
     await Promise.all(days.map(async day => {
       const found = await fetch(base + "/storage/v1/object/list/" + BUCKET, { method: "POST", headers, body: JSON.stringify({ prefix: day, limit: 1000 }) });
       if (!found.ok) return;
@@ -85,7 +94,12 @@ export default async function handler(req, res) {
           hold: h ? { state: h.state, paidAt: h.paid_at, refundedAt: h.refunded_at } : null,
           recording: recordings[r.id] || null
         };
-      })
+      }),
+      assessments: assessments.map(a => ({
+        id: a.id, createdAt: a.created_at, programme: a.programme, name: a.name, email: a.email, phone: a.phone,
+        q1: a.q1, q2: a.q2, q3: a.q3, notes: a.notes, foundationsRecommended: a.foundations_recommended,
+        recording: recordings[a.id] || null
+      }))
     });
   } catch (e) {
     console.error("Leads: Supabase unavailable");

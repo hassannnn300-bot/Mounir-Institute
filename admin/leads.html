@@ -19,7 +19,8 @@
   <p class="note">The token is the ADMIN_API_TOKEN set in Vercel. It is kept in this tab only and forgotten when the tab closes.</p>
  </section>
  <div class="msg" id="message" role="status" aria-live="polite"></div>
- <section class="panel" id="list" hidden>
+ <div id="list" hidden>
+ <section class="panel">
   <div class="row" style="justify-content:space-between;margin-bottom:12px">
    <p class="note" id="summary" style="margin:0"></p>
    <div class="row"><button class="secondary" id="download" type="button">Download spreadsheet (CSV)</button><button class="secondary" id="refresh" type="button">Refresh</button><button class="secondary" id="forget" type="button">Forget token</button></div>
@@ -28,6 +29,13 @@
   <table><thead><tr><th>Lead</th><th>Contact</th><th>Answers</th><th>£25 hold</th><th>Recitation</th></tr></thead><tbody id="rows"></tbody></table>
   <p class="note" style="margin-top:14px">A lead is saved as soon as someone leaves their details in the questionnaire (before 1 December 2026, only when they pressed “Secure My Place”). Someone who went back and changed their details appears once for each version. Recordings open in a new tab through a private link that stops working after an hour.</p>
  </section>
+ <section class="panel" id="assessments">
+  <h2 class="section-title">1-to-1 assessments</h2>
+  <p class="note" id="assessment-summary"></p>
+  <table><thead><tr><th>Applicant</th><th>Contact</th><th>Answers</th><th>Suggested</th><th>Recitation</th></tr></thead><tbody id="assessment-rows"></tbody></table>
+  <p class="note" style="margin-top:14px">From the assessment page (1-to-1 and Maqamaat Mastery), saved since 2 December 2026. Before that, recordings only arrived if the applicant attached them to their email. The search box above filters this list too.</p>
+ </section>
+ </div>
 </main>
 <script src="/admin/admin.js?v=20261201a"></script>
 <script>
@@ -35,7 +43,8 @@
   const { api, when, cell, sub, show, hideMessage, unlock } = window.miOwners;
   const rowsBody = document.getElementById("rows"), summary = document.getElementById("summary");
   const search = document.getElementById("search"), filter = document.getElementById("filter");
-  let leads = [];
+  let leads = [], assessments = [];
+  const assessmentBody = document.getElementById("assessment-rows"), assessmentSummary = document.getElementById("assessment-summary");
 
   const holdText = h => !h ? "None" : h.state === "paid" ? "Paid" : h.state === "refunded" ? "Refunded" : "Started, unpaid";
   const whatsapp = phone => "https://wa.me/" + String(phone || "").replace(/\D/g, "");
@@ -55,6 +64,39 @@
     });
   }
 
+  // Opens a recording through a private link. The tab opens straight away so the browser does not block it as a
+  // pop-up, then goes to the link.
+  function listen(path) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "secondary small"; b.textContent = "Listen";
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      const tab = window.open("about:blank", "_blank");
+      try { const data = await api("/api/admin-leads?recording=" + encodeURIComponent(path)); if (tab) tab.location = data.url; else location.href = data.url; }
+      catch (error) { if (tab) tab.close(); show(error.message, true); }
+      b.disabled = false;
+    });
+    return b;
+  }
+
+  function renderAssessments() {
+    const q = search.value.trim().toLowerCase();
+    const list = assessments.filter(a => !q || [a.name, a.email, a.phone, a.q1, a.q2, a.q3, a.notes].join(" ").toLowerCase().includes(q));
+    assessmentBody.replaceChildren();
+    assessmentSummary.textContent = assessments.length + " assessment" + (assessments.length === 1 ? "" : "s") + " · " + assessments.filter(a => a.recording).length + " with a recitation" + (list.length !== assessments.length ? " · showing " + list.length : "");
+    if (!list.length) { const tr = document.createElement("tr"); const td = cell("", assessments.length ? "No assessments match." : "No assessments yet."); td.colSpan = 5; tr.append(td); assessmentBody.append(tr); return; }
+    list.forEach(a => {
+      const tr = document.createElement("tr");
+      tr.append(cell("Applicant", a.name || "Unknown", sub(when(a.createdAt)), sub(a.programme === "mastery" ? "Maqamaat Mastery" : "1-to-1 assessment")));
+      tr.append(cell("Contact", line(link("mailto:" + a.email, a.email || "")), line(link(whatsapp(a.phone), (a.phone || "") + " (WhatsApp)", true))));
+      tr.append(cell("Answers", line("Level: " + (a.q3 || "")), sub("Knows: " + (a.q2 || "")), sub("What Maqamaat are: " + (a.q1 || "")), a.notes ? sub("Notes: " + a.notes) : ""));
+      tr.append(cell("Suggested", a.foundationsRecommended ? "Applied Maqamaat first" : "Ready for review"));
+      const rec = document.createElement("div");
+      rec.append(a.recording ? listen(a.recording) : sub("None"));
+      tr.append(cell("Recitation", rec));
+      assessmentBody.append(tr);
+    });
+  }
+
   function render() {
     const list = shown();
     rowsBody.replaceChildren();
@@ -69,18 +111,7 @@
       const h = l.hold;
       tr.append(cell("£25 hold", holdText(h), sub(h && h.paidAt ? "Paid " + when(h.paidAt) : h && h.refundedAt ? "Refunded " + when(h.refundedAt) : "")));
       const rec = document.createElement("div");
-      if (l.recording) {
-        const b = document.createElement("button"); b.type = "button"; b.className = "secondary small"; b.textContent = "Listen";
-        b.addEventListener("click", async () => {
-          b.disabled = true;
-          // Open the tab straight away so the browser does not block it as a pop-up, then send it to the private link.
-          const tab = window.open("about:blank", "_blank");
-          try { const data = await api("/api/admin-leads?recording=" + encodeURIComponent(l.recording)); if (tab) tab.location = data.url; else location.href = data.url; }
-          catch (error) { if (tab) tab.close(); show(error.message, true); }
-          b.disabled = false;
-        });
-        rec.append(b);
-      } else rec.append(sub("None"));
+      rec.append(l.recording ? listen(l.recording) : sub("None"));
       tr.append(cell("Recitation", rec));
       rowsBody.append(tr);
     });
@@ -97,9 +128,9 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
 
-  search.addEventListener("input", render); filter.addEventListener("change", render);
+  search.addEventListener("input", () => { render(); renderAssessments(); }); filter.addEventListener("change", render);
   document.getElementById("download").addEventListener("click", csv);
-  unlock(async () => { leads = (await api("/api/admin-leads")).leads || []; render(); });
+  unlock(async () => { const data = await api("/api/admin-leads"); leads = data.leads || []; assessments = data.assessments || []; render(); renderAssessments(); });
 })();
 </script>
 </body>
