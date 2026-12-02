@@ -40,7 +40,7 @@
   <p class="note" id="tg-status"></p>
   <div class="row"><button class="secondary" id="tg-find" type="button">Find our Telegram chat</button><button class="secondary" id="tg-test" type="button">Send a test alert</button></div>
   <div id="tg-chats" style="margin-top:12px"></div>
-  <p class="note" style="margin-top:14px">The bot messages you when Stripe confirms a payment (with the buyer’s name, WhatsApp number and where they came from) and when a £25 holding payment is refunded. To connect a chat: add the bot to your group (or press Start in its own chat), send any message there, then press “Find our Telegram chat” here within a day.</p>
+  <p class="note" style="margin-top:14px">The bot messages you when Stripe confirms a payment (with the buyer’s name, WhatsApp number and where they came from) and when a £25 holding payment is refunded. Alerts go to the “Mounir Institute Sales” Telegram group (connected 2 December 2026). To connect a different chat: add @MounirInstituteSalesBot to it (or press Start in the bot’s own chat), send <code>/start@MounirInstituteSalesBot</code> there (the bot ignores ordinary group messages), press “Find our Telegram chat” here within a day, and put the id in TELEGRAM_CHAT_ID in Vercel.</p>
  </section>
  </div>
 </main>
@@ -163,7 +163,7 @@
     try {
       const d = await api("/api/admin-leads?telegram=chats");
       tgChats.replaceChildren();
-      if (!d.chats.length) { tgChats.append(sub("No chats found. Send a message in the group (or to " + (d.bot || "the bot") + "), then press Find again.")); }
+      if (!d.chats.length) { tgChats.append(sub("No chats found in the last day. Send /start" + (d.bot ? d.bot : "") + " in the group (or press Start in the bot’s own chat), then press Find again.")); }
       d.chats.forEach(c => {
         const row = document.createElement("div"); row.className = "row"; row.style.margin = "8px 0";
         const label = document.createElement("span"); label.textContent = c.name + " (" + (c.type === "private" ? "private chat" : c.type === "channel" ? "channel" : "group") + ") · id " + c.id + (d.saved.includes(c.id) ? " · connected" : "");
