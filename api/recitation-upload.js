@@ -32,7 +32,9 @@ export default async function handler(req,res){
   let signed=await sign();
   if(!signed.ok){
    const detail=await signed.text();
-   if(!/bucket not found/i.test(detail)){console.error('Recitation: signing failed',signed.status,detail.slice(0,600));return failed();}
+   // A missing bucket used to say "Bucket not found"; since late 2026 Supabase says "The related resource does not
+   // exist" (statusCode 404), which left every upload failing until the bucket was made (fixed 2 December 2026).
+   if(!/bucket not found|related resource does not exist|"statusCode":"404"/i.test(detail)){console.error('Recitation: signing failed',signed.status,detail.slice(0,600));return failed();}
    const made=await fetch(base+'/storage/v1/bucket',{method:'POST',headers,body:JSON.stringify({id:BUCKET,name:BUCKET,public:false,file_size_limit:MAX_BYTES,allowed_mime_types:['audio/*']})});
    if(!made.ok&&!/already exists/i.test(await made.text())){console.error('Recitation: bucket could not be created',made.status);return failed();}
    signed=await sign();

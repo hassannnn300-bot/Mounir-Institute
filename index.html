@@ -1538,9 +1538,9 @@ function showResults(){
     status.textContent="Sending your recitation…";
     try{await sendRecitation();}catch(e){
      status.innerHTML="";status.append(e.message||"Your recitation didn’t send. Please try again.",document.createElement("br"));
-     const skip=document.createElement("button");skip.type="button";skip.className="recite-skip";skip.textContent="Continue to checkout without it";skip.style.cssText="appearance:none;margin-top:6px;padding:4px 0;border:0;background:none;color:#d7b56d;font:inherit;text-decoration:underline;cursor:pointer";
+     const skip=document.createElement("button");skip.type="button";skip.className="recite-skip";skip.textContent="Continue to checkout without it →";skip.style.cssText="appearance:none;display:block;width:100%;margin-top:10px;padding:12px 16px;border:1px solid #d7b56d;border-radius:8px;background:transparent;color:#d7b56d;font:inherit;font-weight:600;cursor:pointer";
      skip.addEventListener("click",checkout);status.append(skip);
-     submit.disabled=false;submit.textContent="Try again →";return;
+     submit.disabled=false;submit.textContent="Send my recitation again →";return;
     }
    }
    checkout();
