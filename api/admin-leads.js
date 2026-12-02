@@ -1,10 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
+import { sendHoldEmail } from "../lib/hold-email.js";
 
 // Owners' endpoint for leads (1 December 2026): everyone who left their details in the questionnaire.
 //   GET                  lists the newest 1000 applications with their answers, their £25 hold (if any) and whether
 //                        a recitation was uploaded, plus (since 2 December 2026) the newest 500 1-to-1 and Maqamaat
 //                        Mastery assessments from assessment.html (docs/assessments.sql) with their recordings.
 //   GET ?recording=PATH  returns a link to that recitation in the private "recitations" bucket, valid for an hour.
+//   GET ?test_email=1    sends the £25 follow-up email (lib/hold-email.js) to info@mounirinstitute.com, marked TEST, so
+//                        the owners can check it arrives (2 December 2026).
 // Protected by ADMIN_API_TOKEN, sent as "Authorization: Bearer <token>", like /api/admin-holding-payments.
 // Used by /admin/leads.html.
 
@@ -43,6 +46,13 @@ export default async function handler(req, res) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const base = process.env.SUPABASE_URL.replace(/\/$/, "");
   const headers = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
+
+  if (req.query.test_email === "1") {
+    const sent = await sendHoldEmail({ to: "info@mounirinstitute.com", name: "Test Student", phone: "+447700900000", subjectPrefix: "TEST: " });
+    if (!sent.ok) console.error("Leads: test email failed", sent.status, sent.detail);
+    return sent.ok ? res.status(200).json({ sent: true, to: "info@mounirinstitute.com" })
+      : res.status(502).json({ error: sent.status === 0 && /not set/.test(sent.detail) ? "RESEND_API_KEY is not set in Vercel yet." : "Resend did not send it (" + sent.status + "). " + sent.detail });
+  }
 
   try {
     const recording = typeof req.query.recording === "string" ? req.query.recording : "";

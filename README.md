@@ -59,7 +59,7 @@ All three were done by 2 December 2026.
 | STRIPE_WEBHOOK_SECRET | Verifying Stripe webhook signatures |
 | SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY | Applications and reservations |
 | ADMIN_API_TOKEN | The owners' pages (Leads, Stats, Holding payments) |
-| RESEND_API_KEY | The follow-up email after a £25 holding payment (api/stripe-webhook.js, sent through Resend from info@mounirinstitute.com; mounirinstitute.com must be verified in Resend). Without it no email is sent. |
+| RESEND_API_KEY | The follow-up email after a £25 holding payment (lib/hold-email.js, sent by api/stripe-webhook.js through Resend from info@mounirinstitute.com; the domain is verified in Resend, Ireland region, through three GoDaddy DNS records added 2 December 2026). The Leads page's "Send a test follow-up email" button sends it to info@ marked TEST. Without the key no email is sent. |
 | SITE_URL | Optional; the checkout return address |
 
 ## Sharing and privacy

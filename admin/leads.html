@@ -23,7 +23,7 @@
  <section class="panel">
   <div class="row" style="justify-content:space-between;margin-bottom:12px">
    <p class="note" id="summary" style="margin:0"></p>
-   <div class="row"><button class="secondary" id="download" type="button">Download spreadsheet (CSV)</button><button class="secondary" id="refresh" type="button">Refresh</button><button class="secondary" id="forget" type="button">Forget token</button></div>
+   <div class="row"><button class="secondary" id="download" type="button">Download spreadsheet (CSV)</button><button class="secondary" id="test-email" type="button" title="Sends the email buyers get after paying £25 to info@mounirinstitute.com">Send a test follow-up email</button><button class="secondary" id="refresh" type="button">Refresh</button><button class="secondary" id="forget" type="button">Forget token</button></div>
   </div>
   <div class="row" style="margin-bottom:14px"><input id="search" type="search" placeholder="Search by name, email, number or answer" autocomplete="off"><select id="filter" aria-label="Show"><option value="all">Everyone</option><option value="paid">Paid the £25 hold</option><option value="unpaid">Not paid yet</option><option value="secured">Pressed Secure My Place</option><option value="notsecured">Did not press Secure My Place</option><option value="recording">Sent a recitation</option></select></div>
   <table><thead><tr><th>Lead</th><th>Contact</th><th>Answers</th><th>£25 hold</th><th>Recitation</th></tr></thead><tbody id="rows"></tbody></table>
@@ -130,6 +130,13 @@
 
   search.addEventListener("input", () => { render(); renderAssessments(); }); filter.addEventListener("change", render);
   document.getElementById("download").addEventListener("click", csv);
+  // Sends the £25 follow-up email to info@mounirinstitute.com, so the owners can see it arrives and how it looks.
+  document.getElementById("test-email").addEventListener("click", async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try { const d = await api("/api/admin-leads?test_email=1"); show("Test email sent to " + d.to + ". Check that inbox (and spam) in a minute."); }
+    catch (error) { show(error.message, true); }
+    b.disabled = false;
+  });
   unlock(async () => { const data = await api("/api/admin-leads"); leads = data.leads || []; assessments = data.assessments || []; render(); renderAssessments(); });
 })();
 </script>
