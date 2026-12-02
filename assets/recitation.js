@@ -1,6 +1,6 @@
 /* The recitation recorder (1 November 2026): record on the page or upload an audio file, listen back, remove and try
-   again. The homepage questionnaire's details step uses it (optional, up to 30 seconds, sent to Supabase after Secure
-   My Place) and so does the 1-to-1 assessment's details step (required, Surah Al-Fatiha in up to 90 seconds, attached
+   again. The homepage questionnaire's details step uses it (required since 2 December 2026, up to 30 seconds, sent to
+   Supabase with the lead) and so does the 1-to-1 assessment's details step (required, Surah Al-Fatiha in up to 90 seconds, attached
    to the email draft). Styles are in assets/recitation.css.
    miRecitation.mount(element, options) fills the element and returns stop(), which ends a recording still running
    when the visitor leaves the step. Options: label and hint (HTML), privacy (a line under it), min and max seconds,
