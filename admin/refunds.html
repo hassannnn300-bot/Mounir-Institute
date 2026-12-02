@@ -38,7 +38,7 @@ th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .actions button{padding:9px 12px;font-size:13px}
 @media(max-width:760px){thead{display:none}table,tbody,tr,td{display:block;width:100%}tr{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;padding:6px 4px}td{border:0;padding:8px 10px}td::before{content:attr(data-label);display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}}
 </style>
-<link rel="stylesheet" href="/admin/admin.css?v=20261201a">
+<link rel="stylesheet" href="/admin/admin.css?v=20261202a">
 </head>
 <body>
 <header><span class="eyebrow">Mounir Institute · Owners</span><h1>Applied Maqamaat holding payments</h1>
@@ -48,7 +48,8 @@ th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
  <section class="panel" id="unlock">
   <label for="token">Access token</label>
   <div class="row"><input id="token" type="password" autocomplete="off" placeholder="Paste the owners’ access token"><button id="unlock-button" type="button">Unlock</button></div>
-  <p class="note">The token is the ADMIN_API_TOKEN set in Vercel. It is kept in this tab only and forgotten when the tab closes.</p>
+  <label class="remember"><input id="remember" type="checkbox" checked> Remember this device</label>
+  <p class="note">The token is the ADMIN_API_TOKEN set in Vercel. With “Remember this device” ticked, this browser keeps it (for all three owners’ pages) until you press “Forget token”, so you only paste it once per device. Untick it on a computer that isn’t yours; the token is then forgotten when the tab closes.</p>
  </section>
  <div class="msg" id="message" role="status" aria-live="polite"></div>
  <section class="panel" id="list" hidden>
@@ -57,18 +58,18 @@ th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
   <p class="note" style="margin-top:14px">Refunds are made in full through Stripe and usually reach the card within 5 to 10 working days. A refund frees the place straight away. A refund made in the Stripe dashboard is recorded here too, once Stripe sends its webhook.</p>
  </section>
 </main>
+<script src="/admin/admin.js?v=20261202a"></script>
 <script>
 (() => {
   const API = "/api/admin-holding-payments";
-  const STORE = "mi_admin_token";
+  const { loadToken, saveToken, clearToken, remembering } = window.miOwners;
   const tokenInput = document.getElementById("token");
   const unlockPanel = document.getElementById("unlock");
   const listPanel = document.getElementById("list");
   const rowsBody = document.getElementById("rows");
   const message = document.getElementById("message");
   const summary = document.getElementById("summary");
-  let token = "";
-  try { token = sessionStorage.getItem(STORE) || ""; } catch (e) {}
+  let token = loadToken();
 
   function show(text, isError) { message.textContent = text; message.classList.toggle("error", !!isError); message.classList.add("show"); }
   function hideMessage() { message.classList.remove("show"); }
@@ -141,17 +142,17 @@ th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
       show(error.message, true); if (error.unauthorised) lock();
     }
   }
-  function lock() { token = ""; try { sessionStorage.removeItem(STORE); } catch (e) {} listPanel.hidden = true; unlockPanel.hidden = false; }
+  function lock() { token = ""; clearToken(); listPanel.hidden = true; unlockPanel.hidden = false; }
 
   document.getElementById("unlock-button").addEventListener("click", () => {
     token = tokenInput.value.trim();
     if (!token) { show("Paste the access token first.", true); return; }
-    try { sessionStorage.setItem(STORE, token); } catch (e) {}
+    saveToken(token, remembering());
     tokenInput.value = ""; hideMessage(); load();
   });
   tokenInput.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("unlock-button").click(); });
   document.getElementById("refresh").addEventListener("click", () => { hideMessage(); load(); });
-  document.getElementById("forget").addEventListener("click", () => { lock(); show("Token forgotten on this device."); });
+  document.getElementById("forget").addEventListener("click", () => { lock(); show("Signed out: the token is forgotten on this device."); });
   if (token) load();
 })();
 </script>

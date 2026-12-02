@@ -58,7 +58,7 @@ All three were done by 2 December 2026.
 | STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY | Checkout sessions and refunds |
 | STRIPE_WEBHOOK_SECRET | Verifying Stripe webhook signatures |
 | SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY | Applications and reservations |
-| ADMIN_API_TOKEN | The owners' pages (Leads, Stats, Holding payments) |
+| ADMIN_API_TOKEN | The owners' pages (Leads, Stats, Holding payments). At least 24 characters. The unlock box's "Remember this device" (ticked by default, 2 December 2026) keeps it in that browser until "Forget token"; unticked, it lasts only for the tab. |
 | RESEND_API_KEY | The follow-up email after a £25 holding payment (lib/hold-email.js, sent by api/stripe-webhook.js through Resend from info@mounirinstitute.com; the domain is verified in Resend, Ireland region, through three GoDaddy DNS records added 2 December 2026). The Leads page's "Send a test follow-up email" button sends it to info@ marked TEST. Without the key no email is sent. |
 | TELEGRAM_BOT_TOKEN | The owners' Telegram sales alerts (lib/telegram.js, 2 December 2026): the bot's token from @BotFather. Secret; the owners paste it into Vercel themselves. |
 | TELEGRAM_CHAT_ID | Where the alerts go: the owners' Telegram group (a negative number) or private chats with the bot, separated by commas. Find it with the Leads page's "Find our Telegram chat" button. Without both Telegram values no alert is sent. If Telegram upgrades the group to a supergroup its id changes; the Vercel logs then say "moved to" with the new id. |

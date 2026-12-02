@@ -1,11 +1,25 @@
-/* Shared by the owners' pages (admin/leads.html, admin/stats.html), 1 December 2026. The access token is the
-   ADMIN_API_TOKEN set in Vercel; it is kept in this tab only (sessionStorage) and shared between the owners' pages,
-   so unlocking one unlocks the others in the same tab. */
+/* Shared by the owners' pages (admin/leads.html, admin/stats.html, admin/refunds.html), 1 December 2026. The access
+   token is the ADMIN_API_TOKEN set in Vercel. It is kept in this tab (sessionStorage) and shared between the owners'
+   pages, so unlocking one unlocks the others. Since 2 December 2026 (Hassan, instead of a short PIN) the unlock box has
+   "Remember this device": ticked, the token also stays in this browser (localStorage) until "Forget token" is pressed
+   or the token stops working, so the owners paste it once per device. */
 (() => {
-  const STORE = "mi_admin_token";
+  const STORE = "mi_admin_token", DEVICE = "mi_admin_token_device";
   const $ = id => document.getElementById(id);
-  let token = "";
-  try { token = sessionStorage.getItem(STORE) || ""; } catch (e) {}
+  function loadToken() {
+    try { const t = sessionStorage.getItem(STORE); if (t) return t; } catch (e) {}
+    try { return localStorage.getItem(DEVICE) || ""; } catch (e) { return ""; }
+  }
+  function saveToken(value, remember) {
+    try { sessionStorage.setItem(STORE, value); } catch (e) {}
+    try { if (remember) localStorage.setItem(DEVICE, value); else localStorage.removeItem(DEVICE); } catch (e) {}
+  }
+  function clearToken() {
+    try { sessionStorage.removeItem(STORE); } catch (e) {}
+    try { localStorage.removeItem(DEVICE); } catch (e) {}
+  }
+  const remembering = () => { const box = $("remember"); return box ? box.checked : false; };
+  let token = loadToken();
 
   function show(text, isError) { const m = $("message"); m.textContent = text; m.classList.toggle("error", !!isError); m.classList.add("show"); }
   function hideMessage() { $("message").classList.remove("show"); }
@@ -22,7 +36,7 @@
     return data;
   }
 
-  function lock() { token = ""; try { sessionStorage.removeItem(STORE); } catch (e) {} $("list").hidden = true; $("unlock").hidden = false; }
+  function lock() { token = ""; clearToken(); $("list").hidden = true; $("unlock").hidden = false; }
 
   // Wires the unlock box, Refresh and Forget token; load() fetches and draws the page's data.
   function unlock(load) {
@@ -33,14 +47,14 @@
     $("unlock-button").addEventListener("click", () => {
       token = $("token").value.trim();
       if (!token) { show("Paste the access token first.", true); return; }
-      try { sessionStorage.setItem(STORE, token); } catch (e) {}
+      saveToken(token, remembering());
       $("token").value = ""; hideMessage(); run();
     });
     $("token").addEventListener("keydown", e => { if (e.key === "Enter") $("unlock-button").click(); });
     $("refresh").addEventListener("click", () => { hideMessage(); run(); });
-    $("forget").addEventListener("click", () => { lock(); show("Token forgotten on this device."); });
+    $("forget").addEventListener("click", () => { lock(); show("Signed out: the token is forgotten on this device."); });
     if (token) run();
   }
 
-  window.miOwners = { api, when, cell, sub, show, hideMessage, unlock };
+  window.miOwners = { api, when, cell, sub, show, hideMessage, unlock, loadToken, saveToken, clearToken, remembering };
 })();

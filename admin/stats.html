@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Stats | Mounir Institute owners</title>
 <link rel="icon" href="/assets/icons/favicon-v3.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192-v3.png"><link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-v3.png">
-<link rel="stylesheet" href="/admin/admin.css?v=20261201a">
+<link rel="stylesheet" href="/admin/admin.css?v=20261202a">
 </head>
 <body>
 <header><span class="eyebrow">Mounir Institute · Owners</span><h1>Stats</h1>
@@ -16,7 +16,8 @@
  <section class="panel" id="unlock">
   <label for="token">Access token</label>
   <div class="row"><input id="token" type="password" autocomplete="off" placeholder="Paste the owners’ access token"><button id="unlock-button" type="button">Unlock</button></div>
-  <p class="note">The token is the ADMIN_API_TOKEN set in Vercel. It is kept in this tab only and forgotten when the tab closes.</p>
+  <label class="remember"><input id="remember" type="checkbox" checked> Remember this device</label>
+  <p class="note">The token is the ADMIN_API_TOKEN set in Vercel. With “Remember this device” ticked, this browser keeps it (for all three owners’ pages) until you press “Forget token”, so you only paste it once per device. Untick it on a computer that isn’t yours; the token is then forgotten when the tab closes.</p>
  </section>
  <div class="msg" id="message" role="status" aria-live="polite"></div>
  <div id="list" hidden>
@@ -59,7 +60,7 @@
   </section>
  </div>
 </main>
-<script src="/admin/admin.js?v=20261201a"></script>
+<script src="/admin/admin.js?v=20261202a"></script>
 <script>
 (() => {
   const { api, cell, show } = window.miOwners;
