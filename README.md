@@ -58,7 +58,8 @@ All three were done by 2 December 2026.
 | STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY | Checkout sessions and refunds |
 | STRIPE_WEBHOOK_SECRET | Verifying Stripe webhook signatures |
 | SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY | Applications and reservations |
-| ADMIN_API_TOKEN | The owners' refunds page |
+| ADMIN_API_TOKEN | The owners' pages (Leads, Stats, Holding payments) |
+| RESEND_API_KEY | The follow-up email after a £25 holding payment (api/stripe-webhook.js, sent through Resend from info@mounirinstitute.com; mounirinstitute.com must be verified in Resend). Without it no email is sent. |
 | SITE_URL | Optional; the checkout return address |
 
 ## Sharing and privacy
