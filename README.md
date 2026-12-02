@@ -46,7 +46,9 @@ One-off setup:
 
 1. In Vercel, add `ADMIN_API_TOKEN` for Production: a long random string, for example from `openssl rand -hex 32`. Share it only with the owners; it is the only thing protecting the refunds page. Redeploy after adding it.
 2. In Supabase, run `docs/founding-refunds.sql` once.
-3. In Stripe, under Developers and then Webhooks, add the `charge.refunded` event to the existing endpoint.
+3. In Stripe, under Developers and then Webhooks, the endpoint must be `https://www.mounirinstitute.com/api/stripe-webhook` (not the vercel.app address, which Vercel's login blocks, and not the address without www, which redirects) and listen to `charge.refunded` as well as the four `checkout.session` events.
+
+All three were done by 2 December 2026.
 
 ## Environment variables (Vercel)
 
