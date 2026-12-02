@@ -2224,7 +2224,8 @@ p{margin-top:8px;margin-bottom:10px;line-height:1.62!important}
  });
  document.querySelectorAll('.testimonial-thumbnail[data-thumb]').forEach(button=>{
   button.style.setProperty('--student-face','url("'+button.dataset.thumb+'")');
-  const image=new Image();image.onload=()=>button.classList.add('has-face');image.src=button.dataset.thumb;
+  // The carousel copies its cards straight away, often before the poster arrives, so mark every copy once it loads.
+  const image=new Image();image.onload=()=>document.querySelectorAll('.testimonial-thumbnail[data-thumb]').forEach(b=>{if(b.dataset.thumb===button.dataset.thumb)b.classList.add('has-face')});image.src=button.dataset.thumb;
  });
  const configs=[
   {viewport:'.teacher-gallery',track:'.teacher-track',card:'.teacher-card',label:'Learning journey photos'},
