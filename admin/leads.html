@@ -35,6 +35,13 @@
   <table><thead><tr><th>Applicant</th><th>Contact</th><th>Answers</th><th>Suggested</th><th>Recitation</th></tr></thead><tbody id="assessment-rows"></tbody></table>
   <p class="note" style="margin-top:14px">From the assessment page (1-to-1 and Maqamaat Mastery), saved since 2 December 2026. Before that, recordings only arrived if the applicant attached them to their email. The search box above filters this list too.</p>
  </section>
+ <section class="panel" id="telegram">
+  <h2 class="section-title">Telegram sales alerts</h2>
+  <p class="note" id="tg-status"></p>
+  <div class="row"><button class="secondary" id="tg-find" type="button">Find our Telegram chat</button><button class="secondary" id="tg-test" type="button">Send a test alert</button></div>
+  <div id="tg-chats" style="margin-top:12px"></div>
+  <p class="note" style="margin-top:14px">The bot messages you when Stripe confirms a payment (with the buyer’s name, WhatsApp number and where they came from) and when a £25 holding payment is refunded. To connect a chat: add the bot to your group (or press Start in its own chat), send any message there, then press “Find our Telegram chat” here within a day.</p>
+ </section>
  </div>
 </main>
 <script src="/admin/admin.js?v=20261201a"></script>
@@ -137,7 +144,39 @@
     catch (error) { show(error.message, true); }
     b.disabled = false;
   });
-  unlock(async () => { const data = await api("/api/admin-leads"); leads = data.leads || []; assessments = data.assessments || []; render(); renderAssessments(); });
+  // Telegram sales alerts (lib/telegram.js, 2 December 2026).
+  const tgStatus = document.getElementById("tg-status"), tgChats = document.getElementById("tg-chats");
+  function telegramStatus(t) {
+    tgStatus.textContent = !t || !t.token ? "Not set up yet: the bot’s token (TELEGRAM_BOT_TOKEN) is not in Vercel."
+      : !t.chats ? "The bot is connected, but no chat is chosen yet (TELEGRAM_CHAT_ID). Press “Find our Telegram chat”."
+      : "On: alerts go to " + t.chats + " Telegram chat" + (t.chats === 1 ? "" : "s") + ".";
+  }
+  async function testTo(chat, b) {
+    b.disabled = true;
+    try { const d = await api("/api/admin-leads?telegram=test" + (chat ? "&chat=" + encodeURIComponent(chat) : "")); show("Test alert sent to " + d.sent + " chat" + (d.sent === 1 ? "" : "s") + ". Check Telegram."); }
+    catch (error) { show(error.message, true); }
+    b.disabled = false;
+  }
+  document.getElementById("tg-test").addEventListener("click", e => testTo("", e.currentTarget));
+  document.getElementById("tg-find").addEventListener("click", async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try {
+      const d = await api("/api/admin-leads?telegram=chats");
+      tgChats.replaceChildren();
+      if (!d.chats.length) { tgChats.append(sub("No chats found. Send a message in the group (or to " + (d.bot || "the bot") + "), then press Find again.")); }
+      d.chats.forEach(c => {
+        const row = document.createElement("div"); row.className = "row"; row.style.margin = "8px 0";
+        const label = document.createElement("span"); label.textContent = c.name + " (" + (c.type === "private" ? "private chat" : c.type === "channel" ? "channel" : "group") + ") · id " + c.id + (d.saved.includes(c.id) ? " · connected" : "");
+        const copy = document.createElement("button"); copy.type = "button"; copy.className = "secondary small"; copy.textContent = "Copy id";
+        copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(c.id); copy.textContent = "Copied"; } catch { show("Copy failed. The id is " + c.id, true); } });
+        const test = document.createElement("button"); test.type = "button"; test.className = "secondary small"; test.textContent = "Send test here";
+        test.addEventListener("click", () => testTo(c.id, test));
+        row.append(label, copy, test); tgChats.append(row);
+      });
+    } catch (error) { show(error.message, true); }
+    b.disabled = false;
+  });
+  unlock(async () => { const data = await api("/api/admin-leads"); leads = data.leads || []; assessments = data.assessments || []; telegramStatus(data.telegram); render(); renderAssessments(); });
 })();
 </script>
 </body>

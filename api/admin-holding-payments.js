@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { sendTelegram, refundMessage, telegramReady } from "../lib/telegram.js";
 
 // Owners' endpoint for the £25 Applied Maqamaat holding payments.
 //   GET  lists holds, payments and refunds with each applicant's details.
@@ -115,7 +116,7 @@ export default async function handler(req, res) {
   const patch = { state: "refunded", refunded_at: new Date().toISOString(), refund_reason: reason, stripe_payment_intent_id: paymentIntent };
   if (refundResponse.ok && refund.id) patch.stripe_refund_id = refund.id;
   const update = await fetch(db + "/founding_reservations?id=eq." + encodeURIComponent(reservation.id) + "&state=eq.paid", {
-    method: "PATCH", headers: { ...dbHeaders, Prefer: "return=minimal" }, body: JSON.stringify(patch)
+    method: "PATCH", headers: { ...dbHeaders, Prefer: "return=representation" }, body: JSON.stringify(patch)
   });
   if (!update.ok) {
     return res.status(502).json({
@@ -128,6 +129,12 @@ export default async function handler(req, res) {
     await fetch(db + "/founding_applications?id=eq." + encodeURIComponent(applicationId), {
       method: "PATCH", headers: { ...dbHeaders, Prefer: "return=minimal" }, body: JSON.stringify({ status: reason })
     });
+  }
+  // Tell the owners on Telegram (lib/telegram.js) if this request freed the place. If Stripe's refund event got there
+  // first, api/stripe-webhook.js has already sent the alert.
+  const flipped = await update.json().catch(() => []);
+  if (Array.isArray(flipped) && flipped.length && telegramReady()) {
+    await sendTelegram(refundMessage({ app: reservation.application || {}, amount: refund.amount || 2500, currency: refund.currency || "gbp", reason }));
   }
   const updated = { ...reservation, ...patch, application: applicationId ? { ...reservation.application, status: reason } : reservation.application };
   return res.status(200).json({ ok: true, refundId: refund.id || null, reservation: present(updated) });

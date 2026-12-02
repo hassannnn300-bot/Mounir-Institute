@@ -1,5 +1,6 @@
 import {createHmac,timingSafeEqual} from "node:crypto";
 import {sendHoldEmail as sendHold} from "../lib/hold-email.js";
+import {sendTelegram,purchaseMessage,refundMessage,telegramReady} from "../lib/telegram.js";
 export const config={api:{bodyParser:false}};
 async function raw(req){const chunks=[];for await(const chunk of req)chunks.push(Buffer.from(chunk));return Buffer.concat(chunks);}
 export default async function handler(req,res){
@@ -17,13 +18,29 @@ export default async function handler(req,res){
  async function patch(filter,values){const response=await fetch(base+filter,{method:"PATCH",headers,body:JSON.stringify(values)});return response.ok;}
  const paymentIntentOf=o=>typeof o.payment_intent==="string"?o.payment_intent:(o.payment_intent&&o.payment_intent.id)||null;
 
+ const db=process.env.SUPABASE_URL.replace(/\/$/,"")+"/rest/v1";
+ // The questionnaire application behind a reservation (name, email, WhatsApp number), or {} if it cannot be read.
+ async function appOf(applicationId){
+  if(!applicationId)return {};
+  try{const r=await fetch(db+"/founding_applications?select=name,email,phone&id=eq."+encodeURIComponent(applicationId),{headers});return r.ok?((await r.json())[0]||{}):{};}catch{return {};}
+ }
+ // How many Applied Maqamaat places are paid, for the Telegram alert. null if Supabase does not say.
+ async function placesPaid(){
+  try{const r=await fetch(base+"select=id&state=eq.paid",{method:"HEAD",headers:{...headers,Prefer:"count=exact"}});const m=/\/(\d+)$/.exec(r.headers.get("content-range")||"");return m?Number(m[1]):null;}catch{return null;}
+ }
+ // Owners' Telegram alerts (lib/telegram.js, 2 December 2026). Need TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID; a failed
+ // alert is logged but never fails the webhook.
+ async function alertPurchase(session,app){
+  if(!telegramReady())return;
+  const placesNow=session.metadata&&session.metadata.plan==="founding_presale"?await placesPaid():null;
+  await sendTelegram(purchaseMessage({session,app,placesPaid:placesNow}));
+ }
+
  // The follow-up email after a £25 holding payment (Hassan, 2 December 2026), built and sent by lib/hold-email.js.
  // Needs RESEND_API_KEY; without it nothing is sent. A failed email is logged but never fails the webhook.
- async function sendHoldEmail(applicationId,session){
+ async function sendHoldEmail(app,session){
   if(!process.env.RESEND_API_KEY)return;
   try{
-   let app={};
-   if(applicationId){const r=await fetch(process.env.SUPABASE_URL.replace(/\/$/,"")+"/rest/v1/founding_applications?select=name,email,phone&id=eq."+encodeURIComponent(applicationId),{headers});if(r.ok)app=(await r.json())[0]||{};}
    const to=(session.customer_details&&session.customer_details.email)||app.email;
    if(!to)return;
    const sent=await sendHold({to,name:app.name,phone:app.phone});
@@ -34,7 +51,10 @@ export default async function handler(req,res){
  // Checkout sessions carry the reservation id in their metadata.
  if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){
   const id=object.metadata&&object.metadata.reservation_id;
-  if(id&&(event.type==="checkout.session.async_payment_succeeded"||object.payment_status==="paid")){
+  const paidNow=event.type==="checkout.session.async_payment_succeeded"||object.payment_status==="paid";
+  // Other purchases (no reservation): just tell the owners.
+  if(!id&&paidNow)await alertPurchase(object,{});
+  if(id&&paidNow){
    const values={state:"paid",paid_at:new Date().toISOString()};
    const paymentIntent=paymentIntentOf(object);if(paymentIntent)values.stripe_payment_intent_id=paymentIntent;
    const filter="id=eq."+encodeURIComponent(id)+"&stripe_session_id=eq."+encodeURIComponent(object.id)+"&state=eq.held";
@@ -44,7 +64,8 @@ export default async function handler(req,res){
    // Until docs/founding-refunds.sql has been run the payment id column does not exist; still mark the place paid.
    if(!marked.ok&&values.stripe_payment_intent_id){delete values.stripe_payment_intent_id;marked=await markPaid(values);}
    if(!marked.ok)return res.status(500).end();
-   if(marked.rows.length)await sendHoldEmail(marked.rows[0].application_id,object);
+   // Only the event that turned the hold paid emails the buyer and alerts the owners, so a resent event does neither twice.
+   if(marked.rows.length){const app=await appOf(marked.rows[0].application_id);await Promise.all([sendHoldEmail(app,object),alertPurchase(object,app)]);}
   }
   return res.status(200).json({received:true});
  }
@@ -60,7 +81,11 @@ export default async function handler(req,res){
   if(paymentIntent&&fullyRefunded){
    const values={state:"refunded",refunded_at:new Date().toISOString()};
    const refundId=object.refunds&&object.refunds.data&&object.refunds.data[0]&&object.refunds.data[0].id;if(refundId)values.stripe_refund_id=refundId;
-   if(!await patch("stripe_payment_intent_id=eq."+encodeURIComponent(paymentIntent)+"&state=eq.paid",values))return res.status(500).end();
+   const r=await fetch(base+"stripe_payment_intent_id=eq."+encodeURIComponent(paymentIntent)+"&state=eq.paid",{method:"PATCH",headers:{...headers,Prefer:"return=representation"},body:JSON.stringify(values)});
+   if(!r.ok)return res.status(500).end();
+   // Alert the owners only if this event freed the place (a refund from the owners' page alerts from there instead).
+   const rows=await r.json();
+   if(rows.length&&telegramReady())await sendTelegram(refundMessage({app:await appOf(rows[0].application_id),amount:object.amount_refunded,currency:object.currency}));
   }
   return res.status(200).json({received:true});
  }

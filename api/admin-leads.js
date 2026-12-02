@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { sendHoldEmail } from "../lib/hold-email.js";
+import { sendTelegram, findChats, purchaseMessage, chatIds } from "../lib/telegram.js";
 
 // Owners' endpoint for leads (1 December 2026): everyone who left their details in the questionnaire.
 //   GET                  lists the newest 1000 applications with their answers, their £25 hold (if any) and whether
@@ -8,6 +9,9 @@ import { sendHoldEmail } from "../lib/hold-email.js";
 //   GET ?recording=PATH  returns a link to that recitation in the private "recitations" bucket, valid for an hour.
 //   GET ?test_email=1    sends the £25 follow-up email (lib/hold-email.js) to info@mounirinstitute.com, marked TEST, so
 //                        the owners can check it arrives (2 December 2026).
+//   GET ?telegram=chats  lists the Telegram chats that messaged the owners' alert bot (lib/telegram.js) in the last day,
+//                        with their ids, to put in TELEGRAM_CHAT_ID (2 December 2026).
+//   GET ?telegram=test   sends a sample purchase alert, marked TEST, to TELEGRAM_CHAT_ID, or to &chat=ID if given.
 // Protected by ADMIN_API_TOKEN, sent as "Authorization: Bearer <token>", like /api/admin-holding-payments.
 // Used by /admin/leads.html.
 
@@ -46,6 +50,23 @@ export default async function handler(req, res) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const base = process.env.SUPABASE_URL.replace(/\/$/, "");
   const headers = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
+
+  if (req.query.telegram === "chats" || req.query.telegram === "test") {
+    if (!(process.env.TELEGRAM_BOT_TOKEN || "").trim()) return res.status(503).json({ error: "TELEGRAM_BOT_TOKEN is not set in Vercel yet (or the site has not been redeployed since)." });
+    if (req.query.telegram === "chats") {
+      const found = await findChats();
+      return found.ok ? res.status(200).json({ bot: found.bot, chats: found.chats, saved: chatIds() })
+        : res.status(502).json({ error: "Telegram refused: " + found.why + ". Check the token in Vercel." });
+    }
+    const chat = typeof req.query.chat === "string" ? req.query.chat.trim() : "";
+    if (chat && !/^-?\d{1,20}$/.test(chat)) return res.status(400).json({ error: "Invalid chat id." });
+    const chats = chat ? [chat] : chatIds();
+    if (!chats.length) return res.status(503).json({ error: "TELEGRAM_CHAT_ID is not set in Vercel yet." });
+    const sample = { amount_total: 2500, currency: "gbp", metadata: { plan: "founding_presale", utm_source: "instagram" } };
+    const sent = await sendTelegram(purchaseMessage({ session: sample, app: { name: "Test Student", email: "test@example.com", phone: "+447700900000" }, placesPaid: 1, test: true }), chats);
+    return sent.sent ? res.status(200).json({ sent: sent.sent, failed: sent.failed })
+      : res.status(502).json({ error: "Telegram did not send it: " + sent.failed.map(f => f.why).join("; ") + ". The bot must be in the group, or you must have pressed Start in its chat." });
+  }
 
   if (req.query.test_email === "1") {
     const sent = await sendHoldEmail({ to: "info@mounirinstitute.com", name: "Test Student", phone: "+447700900000", subjectPrefix: "TEST: " });
@@ -95,6 +116,7 @@ export default async function handler(req, res) {
     }));
 
     return res.status(200).json({
+      telegram: { token: Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim()), chats: chatIds().length },
       leads: rows.map(r => {
         const h = hold(r.reservations);
         return {
