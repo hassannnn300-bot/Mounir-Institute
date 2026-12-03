@@ -387,13 +387,13 @@ try{
 }catch(e){}
 if(!sent){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 // Since 3 December 2026 (Hassan): once the assessment is saved, the applicant goes straight on to the £100 Maqamaat
-// Mastery holding payment (mastery.html). Their assessment id, name and email go along in this tab's sessionStorage,
-// never in the address. Applicants the quiz suggests should build their foundations first see that recommendation
-// instead, with the hold offered as an option. If saving failed, the old download-and-email fallback stays, again with
-// the hold offered after it.
+// Mastery holding payment (mastery.html), whatever their quiz answers (Hassan: "both should go straight to payment";
+// foundations_recommended is still saved for the owners). Their assessment id, name and email go along in this tab's
+// sessionStorage, never in the address. If saving failed, the old download-and-email fallback stays, with the hold
+// offered after it.
 if(savedId){try{sessionStorage.setItem('mi_mastery_applicant',JSON.stringify({id:savedId,name:answers.Name,email:answers.Email}))}catch(e){}}
 const holdUrl=window.miTrack&&miTrack.carry?miTrack.carry('mastery.html?from=assessment'):'mastery.html?from=assessment';
-if(sent&&!needsFoundations){next.textContent='Taking you to your place…';window.location.href=holdUrl;return;}
+if(sent){next.textContent='Taking you to your place…';window.location.href=holdUrl;return;}
 document.getElementById('mastery-hold-link').href=holdUrl;
 document.getElementById('mastery-hold').hidden=false;
 if(needsFoundations)document.getElementById('mastery-hold-title').textContent='Still want a Maqamaat Mastery place?';
