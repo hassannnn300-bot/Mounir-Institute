@@ -83,7 +83,8 @@
     const s = f.steps || {}, visits = s.visit || 0;
     $("cards").replaceChildren(card(n(visits), "Homepage visits"), card(n(s.quiz_start || 0), "Started the questionnaire"),
       card(n(data.leads), "Leads saved"), card(n(data.paidHolds), "Paid £25 holds"), card(pct(s.lead_saved || 0, visits), "Visits that became leads"),
-      card(n((f.paid_by_plan || {}).recorded || 0), "Recorded course sales"));
+      card(n((f.paid_by_plan || {}).recorded || 0), "Recorded course sales"),
+      card(n((f.paid_by_plan || {}).mastery_presale || 0), "Maqamaat Mastery £100 holds"));
     $("note").textContent = data.note || "Leads and paid holds come from the database; the rest are visits counted since tracking began on 1 December 2026.";
 
     const funnel = $("funnel"); funnel.replaceChildren();

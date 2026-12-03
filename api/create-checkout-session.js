@@ -88,11 +88,19 @@ export default async function handler(req, res) {
       description: "All eight Maqamaat lessons, two online lessons each week, private student community, daily quizzes and games."
     },
     founding_presale: {name: "Applied Maqamaat Place Reservation", amount: 2500, mode: "payment", description: "£25 holding payment for an Applied Maqamaat place. Comes off your first month if you start. Refunded in full if you are not offered a place or decide not to go ahead. Not a subscription."},
+    // Maqamaat Mastery's holding payment (Hassan, 3 December 2026: the course isn't finished, so no monthly payments yet).
+    // Sold on mastery.html to people offered a place after their assessment. One payment, no subscription.
+    mastery_presale: {
+      name: "Maqamaat Mastery Place Reservation",
+      amount: 10000,
+      mode: "payment",
+      description: "£100 holding payment for a Maqamaat Mastery place. Comes off your first month when we launch. The £299 monthly payments start only at launch, with your separate authorisation. Refunded in full if you decide not to go ahead before then. Not a subscription."
+    },
     mentoring: {
       name: "Maqamaat Mastery",
       amount: 29900,
       mode: "subscription",
-      description: "Everything in Applied Maqamaat (all eight Maqamaat lessons, two online lessons each week, community) plus individual mentoring."
+      description: "4 private lessons a month with Hassan Mounir (unused lessons roll over), plus everything in Applied Maqamaat: all eight Maqamaat lessons, two live classes each week and the student community."
     }
   };
 
@@ -106,6 +114,14 @@ export default async function handler(req, res) {
   const DIGITAL_CONSENT_TEXT = "I ask for immediate access to the recorded lessons as soon as my payment goes through, and I understand that I then lose my 14-day statutory right to cancel.";
   if (body.plan === "recorded" && body.digital_consent !== true) {
     return res.status(400).json({ error: "Please tick the box asking for immediate access to the recorded lessons before continuing." });
+  }
+  // Maqamaat Mastery (mastery.html, 3 December 2026) is a service. Lessons may start inside the 14-day cancellation
+  // period only at the buyer's express request; if they then cancel within 14 days they pay for the lessons already had.
+  // The session is refused without that request, and the request is recorded on the session and the subscription.
+  const SERVICE_CONSENT_VERSION = "2026-12-03";
+  const SERVICE_CONSENT_TEXT = "Please start my lessons straight away. If I cancel within 14 days, I'll pay only for the lessons I've already had and the rest will be refunded.";
+  if (body.plan === "mentoring" && body.service_consent !== true) {
+    return res.status(400).json({ error: "Please tick the box so your lessons can start straight away." });
   }
 
   const email = typeof body.email === "string" ? body.email.trim().slice(0, 254) : "";
@@ -207,6 +223,30 @@ export default async function handler(req, res) {
       params.set("payment_intent_data[metadata][" + key + "]", value);
     }
     params.set("custom_text[submit][message]", "By paying, you confirm that you asked for immediate access to the recorded lessons and understand that your 14-day right to cancel ends once access begins.");
+  }
+  if (body.plan === "mastery_presale") {
+    // The owners follow up on WhatsApp, so Stripe asks for a phone number (it also shows in the Telegram alert).
+    params.set("phone_number_collection[enabled]", "true");
+    params.set("payment_intent_data[metadata][plan]", "mastery_presale");
+    params.set("payment_intent_data[description]", "Maqamaat Mastery £100 holding payment");
+    params.set("custom_text[submit][message]", "£100 today, once. It comes off your first month when we launch. The £299 monthly payments start only at launch, with your go-ahead. Refunded in full if you decide not to go ahead before then.");
+  }
+  if (body.plan === "mentoring") {
+    // Not sold yet: Maqamaat Mastery takes the £100 holding payment until launch (mastery_presale above).
+    // The owners book the first lesson on WhatsApp, so Stripe asks for a phone number (it also shows in the Telegram alert).
+    params.set("phone_number_collection[enabled]", "true");
+    params.set("subscription_data[metadata][plan]", "mentoring");
+    const consentRecord = [
+      ["service_consent", "yes"],
+      ["service_consent_version", SERVICE_CONSENT_VERSION],
+      ["service_consent_at", new Date().toISOString()],
+      ["service_consent_text", SERVICE_CONSENT_TEXT]
+    ];
+    for (const [key, value] of consentRecord) {
+      params.set("metadata[" + key + "]", value);
+      params.set("subscription_data[metadata][" + key + "]", value);
+    }
+    params.set("custom_text[submit][message]", "£299 today, then £299 every month until you cancel. Cancel any time by emailing info@mounirinstitute.com. We'll message you on WhatsApp to book your first lesson.");
   }
 
   try {

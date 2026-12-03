@@ -1,0 +1,215 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Maqamaat Mastery enrolment page (3 December 2026). Not linked from the site and kept out of search: the owners send
+     this link (www.mounirinstitute.com/mastery) to people offered a place after their recitation assessment. Until the
+     course launches it takes a one-off £100 holding payment (Hassan, 3 December 2026), plan "mastery_presale", through
+     api/create-checkout-session.js and the same embedded Stripe Checkout as checkout.html. No subscription starts here. -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/assets/site.css?v=20261101j">
+<script defer src="/_vercel/insights/script.js"></script>
+<script src="/assets/track.js?v=20261201a"></script>
+<script src="/assets/site.js?v=20261101a" defer></script>
+<script src="https://js.stripe.com/v3/"></script>
+<meta name="theme-color" content="#090909">
+<meta name="description" content="Hold your place on Maqamaat Mastery: four private lessons a month with Hassan Mounir, plus everything in Applied Maqamaat.">
+<title>Hold your Maqamaat Mastery place | Mounir Institute</title>
+<link rel="icon" href="/assets/icons/favicon-v3.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192-v3.png"><link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-v3.png">
+<style>
+:root{--bg:#090909;--panel:#121110;--line:#2e291f;--line-gold:rgba(215,181,109,.34);--gold:#d7b56d;--gold-light:#f0dca5;--cream:#f7f4ec;--muted:#b7b2a5;--soft:#8c877b}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--cream);font:16px/1.65 var(--mi-sans,Manrope,system-ui,sans-serif)}
+a{color:var(--gold-light)}
+[hidden]{display:none!important}
+.mm{width:min(1120px,calc(100% - 36px));margin:0 auto}
+
+/* Hero: Hassan on stage, fading into the page. */
+.mm-hero{position:relative;margin:0 auto;max-width:1440px;min-height:470px;display:flex;align-items:flex-end;overflow:hidden;isolation:isolate}
+.mm-hero-media{position:absolute;inset:0;z-index:-1}
+.mm-hero-media img{width:100%;height:100%;object-fit:cover;object-position:68% 30%;display:block;filter:saturate(.82) contrast(1.04)}
+.mm-hero-media::after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,var(--bg) 0%,rgba(9,9,9,0) 9%),linear-gradient(90deg,var(--bg) 0%,rgba(9,9,9,.94) 30%,rgba(9,9,9,.55) 55%,rgba(9,9,9,.12) 80%),linear-gradient(0deg,var(--bg) 0%,rgba(9,9,9,0) 38%),linear-gradient(180deg,rgba(9,9,9,.7) 0%,rgba(9,9,9,0) 22%)}
+.mm-hero-copy{width:min(1120px,calc(100% - 36px));margin:0 auto;padding:110px 0 46px}
+.mm-hero-copy>*{max-width:560px}
+.mm-hero-copy>h1{max-width:660px}
+.mm-eyebrow{margin:0 0 14px;color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}
+.mm-hero h1{margin:0;font-family:var(--mi-serif,Georgia,serif);font-weight:400;font-size:clamp(2.35rem,5.4vw,3.9rem);line-height:1.08;letter-spacing:-.01em;color:var(--cream)}
+.mm-hero h1 em{font-style:normal;background:var(--mi-gold-text,linear-gradient(180deg,#f8ebc4,#c19a52));-webkit-background-clip:text;background-clip:text;color:transparent}
+.mm-lead{margin:18px 0 0;font-size:clamp(1.02rem,1.8vw,1.14rem);color:#e3ddcf}
+.mm-aside{margin:12px 0 0;font-size:14px;color:var(--soft)}
+
+/* Plan and payment. */
+.mm-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:22px;align-items:start;margin:14px auto 0}
+.mm-card{position:relative;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,#181611 0%,#100f0d 60%);padding:clamp(22px,3.4vw,34px)}
+.mm-pay{border-color:var(--line-gold);box-shadow:0 30px 70px -40px rgba(215,181,109,.28)}
+.mm-pay::before{content:"";position:absolute;left:24px;right:24px;top:-1px;height:1px;background:var(--mi-hairline,linear-gradient(90deg,transparent,#d7b56d99,transparent))}
+.mm-label{margin:0 0 6px;color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+.mm-card h2{margin:0;font-family:var(--mi-serif,Georgia,serif);font-weight:400;font-size:clamp(1.6rem,3vw,2rem);line-height:1.2;color:var(--gold-light)}
+.mm-price{display:flex;align-items:baseline;gap:8px;margin:14px 0 4px;font-family:var(--mi-serif,Georgia,serif);font-size:clamp(2.6rem,5vw,3.2rem);line-height:1;color:var(--cream)}
+.mm-price span{font-family:var(--mi-sans,Manrope,sans-serif);font-size:15px;color:var(--muted)}
+.mm-sub{margin:24px 0 10px;padding-top:20px;border-top:1px solid var(--line);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#d9cfb8}
+.mm-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.mm-list li{position:relative;padding-left:30px;color:#e6e0d3;font-size:15px;line-height:1.5}
+.mm-list li::before{content:"";position:absolute;left:0;top:2px;width:19px;height:19px;border-radius:50%;background:rgba(215,181,109,.12);box-shadow:inset 0 0 0 1px rgba(215,181,109,.45)}
+.mm-list li::after{content:"";position:absolute;left:6.5px;top:6.5px;width:6px;height:9px;border:solid var(--gold);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.mm-list.mm-plus li{color:#cfc9bb}
+
+.mm-due{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:20px 0 6px;padding:16px 18px;border-radius:10px;background:#0c0b09;border:1px solid var(--line)}
+.mm-due span{color:var(--muted);font-size:14px}
+.mm-due strong{font-family:var(--mi-serif,Georgia,serif);font-weight:400;font-size:1.9rem;color:var(--cream)}
+.mm-due small{display:block;margin-top:2px;color:var(--soft);font-size:12.5px}
+.mm-terms{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:9px}
+.mm-terms li{position:relative;padding-left:18px;color:#ddd6c7;font-size:14.5px;line-height:1.5}
+.mm-terms li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.mm-status{margin:14px 0 0;padding:12px 14px;border-radius:9px;border:1px solid #7b5a2c;background:#1b150c;color:#f3dfb4;font-size:14px;line-height:1.5}
+.mm-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:18px 0 0;padding:17px 22px;border:0;border-radius:10px;background:var(--mi-gold-fill,linear-gradient(135deg,#f4e4b4,#dcbb72 48%,#b98f47));color:#16120a;font:800 16px/1.2 var(--mi-sans,Manrope,sans-serif);letter-spacing:.01em;cursor:pointer;box-shadow:0 14px 34px -14px rgba(215,181,109,.7);transition:transform .2s var(--mi-ease,ease),box-shadow .2s,filter .2s}
+.mm-cta:hover{transform:translateY(-1px);filter:brightness(1.05);box-shadow:0 18px 40px -14px rgba(215,181,109,.8)}
+.mm-cta:focus-visible{outline:2px solid var(--gold-light);outline-offset:3px}
+.mm-cta:disabled{cursor:wait;filter:saturate(.6) brightness(.85);transform:none}
+#embedded-checkout:not(:empty){margin-top:20px;border-radius:12px;overflow:hidden}
+.mm-secure{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;margin:16px 0 0;color:var(--soft);font-size:13px;text-align:center}
+.mm-secure svg{width:15px;height:15px;stroke:var(--gold)}
+.mm-secure a{color:var(--muted)}
+
+/* What happens next. */
+.mm-steps{margin:54px auto 80px}
+.mm-steps h2{margin:0 0 22px;font-family:var(--mi-serif,Georgia,serif);font-weight:400;font-size:clamp(1.6rem,3vw,2rem);color:var(--gold-light);text-align:center}
+.mm-steps ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:step}
+.mm-steps li{border:1px solid var(--line);border-radius:14px;padding:22px;background:#0f0e0c}
+.mm-steps li::before{counter-increment:step;content:counter(step);display:grid;place-items:center;width:34px;height:34px;margin-bottom:14px;border-radius:50%;border:1px solid var(--line-gold);color:var(--gold-light);font-family:var(--mi-serif,Georgia,serif);font-size:17px}
+.mm-steps h3{margin:0 0 6px;font-size:16px;font-weight:700;color:var(--cream)}
+.mm-steps p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+.mm-steps .mm-help{margin:30px 0 0;text-align:center;color:var(--soft);font-size:14px}
+
+@media(max-width:900px){
+ .mm-grid{grid-template-columns:1fr}
+ .mm-steps ol{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+ .mm-hero{min-height:0;display:block}
+ .mm-hero-media{position:relative;inset:auto;aspect-ratio:16/11}
+ .mm-hero-media img{object-position:66% 28%}
+ .mm-hero-media::after{background:linear-gradient(0deg,var(--bg) 0%,rgba(9,9,9,.35) 45%,rgba(9,9,9,0) 70%),linear-gradient(180deg,rgba(9,9,9,.55) 0%,rgba(9,9,9,0) 25%)}
+ .mm-hero-copy{padding:0 0 26px;margin-top:-58px;position:relative}
+ .mm,.mm-hero-copy{width:calc(100% - 32px)}
+ .mm-steps{margin:40px auto 60px}
+ .mm-steps li{display:grid;grid-template-columns:34px 1fr;column-gap:14px;padding:18px}
+ .mm-steps li::before{grid-row:span 2;margin:0}
+}
+@media(prefers-reduced-motion:reduce){.mm-cta{transition:none}}
+</style>
+</head>
+<body>
+<header class="site-topbar" id="top"><div class="topbar-inner"><a class="topbar-logo" href="index.html#top" aria-label="Mounir Institute home"><img src="/assets/mounir-emblem.webp?v=20261031" alt="Mounir Institute" width="388" height="480" decoding="async"><span class="topbar-brand-name"><span>Mounir</span><span>Institute</span></span></a><nav class="topbar-links" aria-label="Main navigation"><a href="index.html#top">Home</a><details class="topbar-dropdown"><summary>Discover <span aria-hidden="true">⌄</span></summary><div class="topbar-menu"><a href="index.html#approach">Our approach</a><a href="index.html#teachers">Learning journey</a><a href="index.html#testimonials">Student stories</a></div></details><details class="topbar-dropdown"><summary>Courses <span aria-hidden="true">⌄</span></summary><div class="topbar-menu"><a href="index.html#programmes">Explore our programmes</a><a href="index.html#journey">Find your learning path</a><a href="assessment.html">Apply for Maqamaat Mastery</a></div></details><a href="index.html#faq">FAQs</a></nav><a class="topbar-cta" href="#enrol">Hold your place <span aria-hidden="true">→</span></a></div></header>
+
+<section class="mm-hero" aria-labelledby="mm-title">
+  <div class="mm-hero-media"><img src="/assets/images/hassan-mounir-stage.webp" alt="Hassan Mounir reciting on stage" width="1179" height="655" fetchpriority="high" decoding="async"></div>
+  <div class="mm-hero-copy">
+    <p class="mm-eyebrow">Maqamaat Mastery</p>
+    <h1 id="mm-title">Learn one&#8209;to&#8209;one with <em>Hassan&nbsp;Mounir.</em></h1>
+    <p class="mm-lead">You’ve been offered a place after your recitation assessment. Hold it now for £100, which comes off your first month when we launch.</p>
+    <p class="mm-aside">Not assessed yet? <a href="assessment.html?programme=vip">Apply for free</a> first.</p>
+  </div>
+</section>
+
+<main class="mm">
+  <div class="mm-grid">
+    <section class="mm-card mm-plan" aria-labelledby="plan-title">
+      <p class="mm-label">Your plan</p>
+      <h2 id="plan-title">Maqamaat Mastery</h2>
+      <div class="mm-price">£299 <span>/ month from launch</span></div>
+      <h3 class="mm-sub">With Hassan</h3>
+      <ul class="mm-list">
+        <li>4 private lessons a month</li>
+        <li>A learning plan tailored to you</li>
+        <li>1-to-1 mentoring and feedback</li>
+        <li>Unused lessons roll over</li>
+        <li>Cancel 24 hours ahead, keep the lesson</li>
+      </ul>
+      <h3 class="mm-sub">Plus everything in Applied Maqamaat</h3>
+      <ul class="mm-list mm-plus">
+        <li>All 8 Maqamaat video modules</li>
+        <li>2 live classes every week, each one recorded</li>
+        <li>Private student community</li>
+        <li>Daily quizzes and games</li>
+      </ul>
+    </section>
+
+    <section class="mm-card mm-pay" id="enrol" aria-labelledby="pay-title">
+      <p class="mm-label">Hold your place</p>
+      <h2 id="pay-title">Reserve your place</h2>
+      <div class="mm-due"><span>Due today<small>One-time holding payment</small></span><strong>£100</strong></div>
+      <ul class="mm-terms">
+        <li>Comes off your first month when we launch.</li>
+        <li>The £299 monthly payments start only at launch, with your go-ahead.</li>
+        <li>Refunded in full if you decide not to go ahead before then.</li>
+        <li>Not a subscription. Nothing else is charged today.</li>
+      </ul>
+      <div id="status" class="mm-status" role="status" aria-live="polite" hidden></div>
+      <button class="mm-cta" id="start-payment" type="button">Hold my place for £100 <span aria-hidden="true">→</span></button>
+      <div id="embedded-checkout"></div>
+      <p class="mm-secure"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Payments are encrypted and handled by Stripe. <a href="terms.html">Terms &amp; Refunds</a></p>
+    </section>
+  </div>
+
+  <section class="mm-steps" aria-labelledby="next-title">
+    <h2 id="next-title">What happens next</h2>
+    <ol>
+      <li><h3>Hold your place</h3><p>Pay the £100 holding payment above. Stripe emails your receipt straight away.</p></li>
+      <li><h3>We message you on WhatsApp</h3><p>On the number you give at checkout, to confirm your place and keep you updated before launch.</p></li>
+      <li><h3>We launch</h3><p>You give the go-ahead for your monthly payments, the £100 comes off your first month, and your private lessons with Hassan begin.</p></li>
+    </ol>
+    <p class="mm-help">Questions before you pay? Email <a href="mailto:info@mounirinstitute.com">info@mounirinstitute.com</a>.</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  // The £100 holding payment: one payment through the embedded Stripe Checkout, no subscription.
+  const PLAN = "mastery_presale";
+  if (window.miTrack) miTrack("checkout_view", PLAN);
+  const status = document.getElementById("status");
+  const button = document.getElementById("start-payment");
+  let mounted = false;
+  function show(message) { status.textContent = message; status.hidden = false; }
+  button.addEventListener("click", async () => {
+    if (mounted) return;
+    button.disabled = true;
+    button.textContent = "Preparing secure checkout…";
+    status.hidden = true;
+    try {
+      if (typeof Stripe !== "function") throw new Error("The secure payment form didn’t load. Check your connection or turn off any content blocker, then try again.");
+      let response, data;
+      try {
+        response = await fetch("/api/create-checkout-session", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({ plan: PLAN },
+            window.miTrack ? { track: Object.assign({ v: miTrack.visit }, miTrack.source) } : {}))
+        });
+      } catch (e) { throw new Error("We couldn’t reach secure checkout. Please check your connection and try again."); }
+      try { data = await response.json(); } catch (e) { throw new Error("Secure checkout is briefly unavailable. Please try again in a moment, or email info@mounirinstitute.com."); }
+      if (!response.ok) throw new Error(data.error || "Secure checkout is briefly unavailable. Please try again in a moment.");
+      const key = String(data.publishableKey || "").trim();
+      if (!data.clientSecret || !/^pk_(test|live)_[A-Za-z0-9]+$/.test(key)) throw new Error("Secure checkout isn’t set up correctly. Please email info@mounirinstitute.com and we’ll help you enrol.");
+      const checkout = await Stripe(key).initEmbeddedCheckout({ fetchClientSecret: async () => data.clientSecret });
+      checkout.mount("#embedded-checkout");
+      mounted = true;
+      if (window.miTrack) miTrack("checkout_open", PLAN);
+      button.hidden = true;
+    } catch (error) {
+      show(error.message || "Could not load secure checkout. Please try again.");
+      button.disabled = false;
+      button.innerHTML = 'Try again <span aria-hidden="true">→</span>';
+    }
+  });
+})();
+</script>
+
+<footer class="footer mi-footer mi-foot" id="contact"><div class="mf-inner">
+<a class="mf-brand" href="index.html#top" aria-label="Mounir Institute home"><img src="/assets/mounir-emblem.webp?v=20261031" alt="" width="388" height="480" loading="lazy" decoding="async"><span class="mf-name">Mounir Institute</span></a>
+<p class="mf-tagline">Learn the Maqamaat. Master your recitation. Inspire the next generation.</p>
+<div class="mf-follow"><span class="mf-follow-label">Follow Hassan Mounir</span><nav class="mf-social" aria-label="Follow Hassan Mounir"><a href="https://www.instagram.com/hassanmounirofficial/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg class="mf-stroke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a><a href="https://www.tiktok.com/@hassanmounirofficial" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><svg class="mf-fill" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.7 2h-3.1v13.1a3.3 3.3 0 1 1-3.3-3.3c.3 0 .6 0 .9.1V8.7a7 7 0 0 0-.9-.1 6.5 6.5 0 1 0 6.5 6.5V8.5a8.2 8.2 0 0 0 4.2 1.2V5.4A5 5 0 0 1 16.7 2Z"/></svg></a><a href="https://www.youtube.com/@Mounir.institute" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><svg class="mf-fill" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.1a2.7 2.7 0 0 0-1.9-1.9C18 4.7 12 4.7 12 4.7s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9C2 8.8 2 12 2 12s0 3.2.4 4.9a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.9.4-4.9s0-3.2-.4-4.9ZM10 15.5v-7l6 3.5-6 3.5Z"/></svg></a></nav></div>
+<nav class="mf-links" aria-label="Footer navigation"><div class="mf-col"><span class="mf-col-title">Explore</span><a href="index.html#top">Home</a><a href="index.html#approach">About Us</a><a href="index.html#teachers">Our Journey</a><a href="index.html#faq">FAQs</a></div><div class="mf-col"><span class="mf-col-title">Policies</span><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; Refunds</a><a href="cookies.html">Cookies</a><a href="safeguarding.html">Safeguarding</a></div><div class="mf-col mf-contact"><span class="mf-col-title">Contact Us</span><a href="mailto:info@mounirinstitute.com">info@mounirinstitute.com</a></div></nav>
+<div class="mf-bottom">© <span id="year">2026</span> Mounir Institute · Mounir Academy Ltd. All rights reserved.</div>
+</div></footer></body></html>

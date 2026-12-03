@@ -38,12 +38,15 @@ export default async function handler(req,res){
 
  // The follow-up email after a £25 holding payment (Hassan, 2 December 2026), built and sent by lib/hold-email.js.
  // Needs RESEND_API_KEY; without it nothing is sent. A failed email is logged but never fails the webhook.
- async function sendHoldEmail(app,session){
+ // programme is "applied" (the £25 hold) or "mastery" (the £100 Maqamaat Mastery hold, which has no application row, so
+ // its name and phone come from Stripe's checkout details).
+ async function sendHoldEmail(app,session,programme="applied"){
   if(!process.env.RESEND_API_KEY)return;
   try{
-   const to=(session.customer_details&&session.customer_details.email)||app.email;
+   const details=session.customer_details||{};
+   const to=details.email||app.email;
    if(!to)return;
-   const sent=await sendHold({to,name:app.name,phone:app.phone});
+   const sent=await sendHold({to,name:app.name||details.name,phone:app.phone||details.phone,programme});
    if(!sent.ok)console.error("Hold email: Resend refused",sent.status,sent.detail);
   }catch(e){console.error("Hold email: could not send");}
  }
@@ -52,8 +55,11 @@ export default async function handler(req,res){
  if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){
   const id=object.metadata&&object.metadata.reservation_id;
   const paidNow=event.type==="checkout.session.async_payment_succeeded"||object.payment_status==="paid";
-  // Other purchases (no reservation): just tell the owners.
-  if(!id&&paidNow)await alertPurchase(object,{});
+  // Other purchases (no reservation): tell the owners. The £100 Maqamaat Mastery hold also emails the buyer.
+  if(!id&&paidNow){
+   const mastery=object.metadata&&object.metadata.plan==="mastery_presale";
+   await Promise.all([alertPurchase(object,{}),mastery?sendHoldEmail({},object,"mastery"):null]);
+  }
   if(id&&paidNow){
    const values={state:"paid",paid_at:new Date().toISOString()};
    const paymentIntent=paymentIntentOf(object);if(paymentIntent)values.stripe_payment_intent_id=paymentIntent;

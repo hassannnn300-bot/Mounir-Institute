@@ -6,7 +6,7 @@ const VISIT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const STEPS = new Set(["visit", "plans_view", "plan_click", "quiz_start", "question_1", "question_2", "question_3", "question_4", "question_5",
   "details_view", "recitation_added", "details_done", "secure_click", "lead_saved", "checkout_view", "checkout_open", "paid",
   "assessment_view", "assessment_done"]);
-const PLANS = new Set(["", "recorded", "founding_presale", "monthly", "mentoring"]);
+const PLANS = new Set(["", "recorded", "founding_presale", "monthly", "mentoring", "mastery_presale"]);
 const DEVICES = new Set(["phone", "tablet", "desktop"]);
 const text = v => String(v || "").toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 

@@ -22,6 +22,7 @@ export default async function handler(req, res) {
       mode: session.mode,
       plan: session.metadata && session.metadata.plan ? session.metadata.plan : null,
       digitalConsent: !!(session.metadata && session.metadata.digital_content_consent === "yes"),
+      serviceConsent: !!(session.metadata && session.metadata.service_consent === "yes"),
       subscriptionStatus: session.subscription ? "created" : null
     });
   } catch {

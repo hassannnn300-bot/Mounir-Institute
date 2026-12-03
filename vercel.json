@@ -36,6 +36,11 @@
       "source": "/thank-you.html",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/mastery",
+      "destination": "/mastery.html",
+      "permanent": false
     }
   ]
 }

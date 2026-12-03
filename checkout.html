@@ -306,6 +306,8 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
     mentoring: {name:"Maqamaat Mastery",desc:"",price:"£299",period:"per month",features:["Everything in Applied Maqamaat","4 private lessons a month with Hassan Mounir","Two live classes each week, each one recorded","Private community and daily activities"],renewal:"£299 today, then £299 monthly until cancelled."}
   };
   const key = new URLSearchParams(location.search).get("plan");
+  // Maqamaat Mastery has its own enrolment page (3 December 2026), with the request for lessons to start straight away.
+  if (key === "mentoring") { location.replace("/mastery.html"); return; }
   const planKey = Object.prototype.hasOwnProperty.call(plans,key) ? key : "recorded";
   if(window.miTrack) miTrack("checkout_view", planKey);
   const plan = plans[planKey];
