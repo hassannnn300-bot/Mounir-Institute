@@ -89,12 +89,12 @@ export default async function handler(req, res) {
     },
     founding_presale: {name: "Applied Maqamaat Place Reservation", amount: 2500, mode: "payment", description: "£25 holding payment for an Applied Maqamaat place. Comes off your first month if you start. Refunded in full if you are not offered a place or decide not to go ahead. Not a subscription."},
     // Maqamaat Mastery's holding payment (Hassan, 3 December 2026: the course isn't finished, so no monthly payments yet).
-    // Sold on mastery.html to people offered a place after their assessment. One payment, no subscription.
+    // Sold on mastery.html, reached straight after the assessment or by the link the owners send. One payment, no subscription.
     mastery_presale: {
       name: "Maqamaat Mastery Place Reservation",
       amount: 10000,
       mode: "payment",
-      description: "£100 holding payment for a Maqamaat Mastery place. Comes off your first month when we launch. The £299 monthly payments start only at launch, with your separate authorisation. Refunded in full if you decide not to go ahead before then. Not a subscription."
+      description: "£100 holding payment for a Maqamaat Mastery place. Comes off your first month when we launch. The £299 monthly payments start only at launch, with your separate authorisation. Refunded in full if we don't offer you a place, or if you decide not to go ahead before then. Not a subscription."
     },
     mentoring: {
       name: "Maqamaat Mastery",
@@ -225,11 +225,29 @@ export default async function handler(req, res) {
     params.set("custom_text[submit][message]", "By paying, you confirm that you asked for immediate access to the recorded lessons and understand that your 14-day right to cancel ends once access begins.");
   }
   if (body.plan === "mastery_presale") {
-    // The owners follow up on WhatsApp, so Stripe asks for a phone number (it also shows in the Telegram alert).
-    params.set("phone_number_collection[enabled]", "true");
+    // Since 3 December 2026 assessment.html sends applicants here straight after saving their assessment, with its id and
+    // their email. If that assessment is found, its name and WhatsApp number go in the metadata (for the owners' alert and
+    // the follow-up email) and Stripe needn't ask for the number again. Otherwise Stripe asks for a phone number, as the
+    // owners follow up on WhatsApp.
+    let assessment = null;
+    const assessmentId = typeof body.assessment_id === "string" && /^[0-9a-f-]{36}$/i.test(body.assessment_id) ? body.assessment_id : "";
+    if (assessmentId && email && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        const found = await fetch(db + "/assessments?id=eq." + encodeURIComponent(assessmentId) + "&email=eq." + encodeURIComponent(email.toLowerCase()) + "&select=id,name,phone&limit=1", { headers: auth });
+        if (found.ok) assessment = (await found.json())[0] || null;
+      } catch (e) { console.error("Checkout: could not look up the assessment"); }
+    }
+    if (assessment) {
+      for (const [key, value] of [["assessment_id", assessment.id], ["name", String(assessment.name || "").slice(0, 200)], ["phone", String(assessment.phone || "").slice(0, 20)]]) {
+        if (!value) continue;
+        params.set("metadata[" + key + "]", value);
+        params.set("payment_intent_data[metadata][" + key + "]", value);
+      }
+    }
+    if (!assessment || !assessment.phone) params.set("phone_number_collection[enabled]", "true");
     params.set("payment_intent_data[metadata][plan]", "mastery_presale");
     params.set("payment_intent_data[description]", "Maqamaat Mastery £100 holding payment");
-    params.set("custom_text[submit][message]", "£100 today, once. It comes off your first month when we launch. The £299 monthly payments start only at launch, with your go-ahead. Refunded in full if you decide not to go ahead before then.");
+    params.set("custom_text[submit][message]", "£100 today, once. It comes off your first month when we launch. The £299 monthly payments start only at launch, with your go-ahead. Refunded in full if we don't offer you a place, or if you decide not to go ahead before then.");
   }
   if (body.plan === "mentoring") {
     // Not sold yet: Maqamaat Mastery takes the £100 holding payment until launch (mastery_presale above).

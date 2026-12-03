@@ -1,8 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Maqamaat Mastery enrolment page (3 December 2026). Not linked from the site and kept out of search: the owners send
-     this link (www.mounirinstitute.com/mastery) to people offered a place after their recitation assessment. Until the
-     course launches it takes a one-off £100 holding payment (Hassan, 3 December 2026), plan "mastery_presale", through
-     api/create-checkout-session.js and the same embedded Stripe Checkout as checkout.html. No subscription starts here. -->
+     this link (www.mounirinstitute.com/mastery), and since 3 December 2026 assessment.html sends applicants here as soon
+     as their assessment is saved (their assessment id, name and email come in sessionStorage "mi_mastery_applicant").
+     Until the course launches it takes a one-off £100 holding payment (Hassan, 3 December 2026), plan "mastery_presale",
+     through api/create-checkout-session.js and the same embedded Stripe Checkout as checkout.html. No subscription. -->
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,6 +39,8 @@ a{color:var(--gold-light)}
 .mm-hero h1 em{font-style:normal;background:var(--mi-gold-text,linear-gradient(180deg,#f8ebc4,#c19a52));-webkit-background-clip:text;background-clip:text;color:transparent}
 .mm-lead{margin:18px 0 0;font-size:clamp(1.02rem,1.8vw,1.14rem);color:#e3ddcf}
 .mm-aside{margin:12px 0 0;font-size:14px;color:var(--soft)}
+.mm-sent{display:inline-flex;align-items:center;gap:9px;margin:0 0 18px;padding:8px 14px 8px 10px;border-radius:999px;border:1px solid var(--line-gold);background:rgba(18,16,11,.82);color:#efe3c6;font-size:14px;line-height:1.4}
+.mm-sent::before{content:"";flex:0 0 auto;width:18px;height:18px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316120a' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat}
 
 /* Plan and payment. */
 .mm-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:22px;align-items:start;margin:14px auto 0}
@@ -106,10 +109,11 @@ a{color:var(--gold-light)}
 <section class="mm-hero" aria-labelledby="mm-title">
   <div class="mm-hero-media"><img src="/assets/images/hassan-mounir-stage.webp" alt="Hassan Mounir reciting on stage" width="1179" height="655" fetchpriority="high" decoding="async"></div>
   <div class="mm-hero-copy">
+    <p class="mm-sent" id="mm-sent" hidden>Your assessment has reached our teachers.</p>
     <p class="mm-eyebrow">Maqamaat Mastery</p>
     <h1 id="mm-title">Learn one&#8209;to&#8209;one with <em>Hassan&nbsp;Mounir.</em></h1>
-    <p class="mm-lead">You’ve been offered a place after your recitation assessment. Hold it now for £100, which comes off your first month when we launch.</p>
-    <p class="mm-aside">Not assessed yet? <a href="assessment.html?programme=vip">Apply for free</a> first.</p>
+    <p class="mm-lead">Hold your place for £100. It comes off your first month when we launch, and it’s refunded in full if we don’t offer you a place.</p>
+    <p class="mm-aside" id="mm-apply">Not assessed yet? <a href="assessment.html?programme=vip">Apply for free</a> first.</p>
   </div>
 </section>
 
@@ -143,7 +147,7 @@ a{color:var(--gold-light)}
       <ul class="mm-terms">
         <li>Comes off your first month when we launch.</li>
         <li>The £299 monthly payments start only at launch, with your go-ahead.</li>
-        <li>Refunded in full if you decide not to go ahead before then.</li>
+        <li>Refunded in full if we don’t offer you a place, or if you decide not to go ahead before launch.</li>
         <li>Not a subscription. Nothing else is charged today.</li>
       </ul>
       <div id="status" class="mm-status" role="status" aria-live="polite" hidden></div>
@@ -157,7 +161,7 @@ a{color:var(--gold-light)}
     <h2 id="next-title">What happens next</h2>
     <ol>
       <li><h3>Hold your place</h3><p>Pay the £100 holding payment above. Stripe emails your receipt straight away.</p></li>
-      <li><h3>We message you on WhatsApp</h3><p>On the number you give at checkout, to confirm your place and keep you updated before launch.</p></li>
+      <li><h3>We listen to your recitation</h3><p>Our teachers review your assessment and message you on WhatsApp to confirm your place.</p></li>
       <li><h3>We launch</h3><p>You give the go-ahead for your monthly payments, the £100 comes off your first month, and your private lessons with Hassan begin.</p></li>
     </ol>
     <p class="mm-help">Questions before you pay? Email <a href="mailto:info@mounirinstitute.com">info@mounirinstitute.com</a>.</p>
@@ -169,6 +173,18 @@ a{color:var(--gold-light)}
   // The £100 holding payment: one payment through the embedded Stripe Checkout, no subscription.
   const PLAN = "mastery_presale";
   if (window.miTrack) miTrack("checkout_view", PLAN);
+  // Someone who has just sent their assessment (assessment.html): thank them, and pass their assessment id and email to
+  // checkout, so Stripe has their email and the owners' alert links the payment to their assessment.
+  let applicant = null;
+  try { applicant = JSON.parse(sessionStorage.getItem("mi_mastery_applicant") || "null"); } catch (e) {}
+  if (!(applicant && /^[0-9a-f-]{36}$/i.test(String(applicant.id || "")) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(applicant.email || "")))) applicant = null;
+  if (applicant) {
+    const first = String(applicant.name || "").trim().split(/\s+/)[0];
+    const sentNote = document.getElementById("mm-sent");
+    sentNote.textContent = (first ? "Thank you, " + first + ". " : "") + "Your assessment has reached our teachers.";
+    sentNote.hidden = false;
+    document.getElementById("mm-apply").hidden = true;
+  }
   const status = document.getElementById("status");
   const button = document.getElementById("start-payment");
   let mounted = false;
@@ -184,7 +200,7 @@ a{color:var(--gold-light)}
       try {
         response = await fetch("/api/create-checkout-session", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(Object.assign({ plan: PLAN },
+          body: JSON.stringify(Object.assign({ plan: PLAN }, applicant ? { assessment_id: applicant.id, email: applicant.email } : {},
             window.miTrack ? { track: Object.assign({ v: miTrack.visit }, miTrack.source) } : {}))
         });
       } catch (e) { throw new Error("We couldn’t reach secure checkout. Please check your connection and try again."); }

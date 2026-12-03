@@ -57,8 +57,10 @@ export default async function handler(req,res){
   const paidNow=event.type==="checkout.session.async_payment_succeeded"||object.payment_status==="paid";
   // Other purchases (no reservation): tell the owners. The £100 Maqamaat Mastery hold also emails the buyer.
   if(!id&&paidNow){
-   const mastery=object.metadata&&object.metadata.plan==="mastery_presale";
-   await Promise.all([alertPurchase(object,{}),mastery?sendHoldEmail({},object,"mastery"):null]);
+   const meta=object.metadata||{},mastery=meta.plan==="mastery_presale";
+   // A Mastery hold reached from the assessment carries the applicant's name and WhatsApp number in its metadata.
+   const app=mastery?{name:meta.name,phone:meta.phone}:{};
+   await Promise.all([alertPurchase(object,app),mastery?sendHoldEmail(app,object,"mastery"):null]);
   }
   if(id&&paidNow){
    const values={state:"paid",paid_at:new Date().toISOString()};
