@@ -2410,6 +2410,28 @@ p{margin-top:8px;margin-bottom:10px;line-height:1.62!important}
  });
 })();
 </script>
+<script>
+/* Section links from Instagram (e.g. /#journey) should land on that section on phones. In-app
+   browsers jump to it before the lazy-loaded photos above have loaded; when they load, the
+   section gets pushed down the page. Keep it lined up while the page settles, and stop as soon
+   as the visitor scrolls themselves. */
+(function(){
+  var id = decodeURIComponent((location.hash || "").slice(1));
+  var el = id && document.getElementById(id);
+  if (!el) return;
+  var done = false, start = Date.now();
+  function stop(){ done = true; }
+  ["touchstart", "wheel", "keydown", "mousedown"].forEach(function(t){ addEventListener(t, stop, { passive: true, once: true }); });
+  function align(){
+    if (done || Date.now() - start > 5000) return;
+    var top = el.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - 12;
+    try { window.scrollTo({ top: top, behavior: "instant" }); } catch (e) { window.scrollTo(0, top); }
+  }
+  [0, 250, 700, 1500].forEach(function(ms){ setTimeout(align, ms); });
+  addEventListener("load", function(){ align(); setTimeout(align, 400); });
+  if ("ResizeObserver" in window) new ResizeObserver(align).observe(document.body);
+})();
+</script>
 </body>
 
 
