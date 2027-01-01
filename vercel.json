@@ -41,6 +41,11 @@
       "source": "/mastery",
       "destination": "/mastery.html",
       "permanent": false
+    },
+    {
+      "source": "/adhaan",
+      "destination": "/#adhaan",
+      "permanent": false
     }
   ]
 }
