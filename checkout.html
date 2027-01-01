@@ -303,7 +303,9 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
     recorded: {name:"Recorded Maqamaat Lessons",desc:"",price:"£250",period:"one-time",features:["All eight Maqamaat","Recorded video lessons","Vocal drills and breathing techniques","Self-paced learning"],renewal:"No recurring charge."},
     monthly: {name:"Applied Maqamaat",desc:"",price:"£159",period:"per month",features:["All eight Maqamaat lessons","Two online lessons each week","Private student community","Daily quizzes and games"],renewal:"£159 today, then £159 monthly until cancelled."},
     founding_presale: {name:"Applied Maqamaat Place Reservation",desc:"A place on Applied Maqamaat, £159 a month from launch.",price:"£25",period:"one-time holding payment",features:["Enrolment closes when the places are filled.","If you are offered a place and start, the £25 comes off your first month.","Refunded in full if you are not offered a place or decide not to go ahead.","Not a subscription. No monthly charge starts until launch, and only with your separate authorisation."],renewal:""},
-    mentoring: {name:"Maqamaat Mastery",desc:"",price:"£299",period:"per month",features:["Everything in Applied Maqamaat","4 private lessons a month with Hassan Mounir","Two live classes each week, each one recorded","Private community and daily activities"],renewal:"£299 today, then £299 monthly until cancelled."}
+    mentoring: {name:"Maqamaat Mastery",desc:"",price:"£299",period:"per month",features:["Everything in Applied Maqamaat","4 private lessons a month with Hassan Mounir","Two live classes each week, each one recorded","Private community and daily activities"],renewal:"£299 today, then £299 monthly until cancelled."},
+    // The Adhaan Course (Hassan, 1 January 2027): 1-to-1 with a professional Maqamaat teacher from Morocco, sold straight from the landing page.
+    adhaan: {name:"Adhaan Course",desc:"",price:"£159",period:"per month",features:["4 private lessons a month, one a week","A professional Maqamaat teacher from Morocco","The adhaan in all 8 Maqamaat","1-to-1 correction and feedback"],renewal:"£159 today, then £159 monthly until cancelled. We’ll message you on WhatsApp to book your first lesson."}
   };
   const key = new URLSearchParams(location.search).get("plan");
   // Maqamaat Mastery has its own enrolment page (3 December 2026), with the request for lessons to start straight away.
@@ -323,8 +325,15 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
     document.getElementById("payment-copy").textContent = "Your details are carried over from your application, so you only need to add your payment details.";
     button.textContent = "Reserve your place →";
   }
+  // Plans bought straight from the landing page ask for an email here; the others carry it over from the questionnaire.
+  const direct = planKey === "recorded" || planKey === "adhaan";
   if(planKey === "recorded") {
     document.getElementById("payment-copy").textContent = "Enter the email address for your receipt and course access.";
+  }
+  if(planKey === "adhaan") {
+    document.getElementById("checkout-eyebrow").textContent = "Adhaan Course";
+    document.getElementById("checkout-title").innerHTML = 'Begin your <em style="color:var(--light)">adhaan lessons.</em>';
+    document.getElementById("payment-copy").textContent = "Enter the email address for your receipt. Stripe will ask for your WhatsApp number so we can book your lessons.";
   }
   document.getElementById("plan-name").textContent = plan.name;
   document.getElementById("plan-desc").textContent = plan.desc;
@@ -338,19 +347,23 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
   function showStatus(message){status.textContent=message;status.classList.add("show");}
   // Digital content: the buyer must actively ask for immediate access and accept losing the 14-day cancellation right.
   const DIGITAL_CONSENT_TEXT = "I ask for immediate access to the recorded lessons as soon as my payment goes through, and I understand that I then lose my 14-day statutory right to cancel.";
+  // Lessons are a service: they start inside the 14-day cancellation period only at the buyer's express request
+  // (same wording as the server's SERVICE_CONSENT_TEXT in api/create-checkout-session.js).
+  const SERVICE_CONSENT_TEXT = "Please start my lessons straight away. If I cancel within 14 days, I'll pay only for the lessons I've already had and the rest will be refunded.";
   let consentBox = null;
-  if(planKey==="recorded"){
+  if(direct){
     const emailField=document.createElement("input");emailField.type="email";emailField.id="direct-checkout-email";emailField.placeholder="Your email address";emailField.autocomplete="email";emailField.required=true;emailField.value=savedEmail;emailField.setAttribute("aria-label","Email address for your purchase");emailField.style.cssText="display:block;width:100%;padding:13px;margin:14px 0;background:#171510;border:1px solid #806b45;border-radius:6px;color:#f6e8cb;font:inherit";button.before(emailField);
     const consentLabel=document.createElement("label");consentLabel.id="digital-consent-label";consentLabel.style.cssText="display:flex;gap:11px;align-items:flex-start;margin:4px 0 14px;padding:13px 15px;background:#171510;border:1px solid #806b45;border-radius:6px;color:#f6e8cb;font-size:13px;line-height:1.55;cursor:pointer";
     consentBox=document.createElement("input");consentBox.type="checkbox";consentBox.id="digital-consent";consentBox.required=true;consentBox.style.cssText="flex:0 0 auto;width:18px;height:18px;margin:2px 0 0;accent-color:#d7b56d;cursor:pointer";
-    const consentText=document.createElement("span");consentText.textContent=DIGITAL_CONSENT_TEXT;
+    const consentText=document.createElement("span");consentText.textContent=planKey==="adhaan"?SERVICE_CONSENT_TEXT:DIGITAL_CONSENT_TEXT;
     consentLabel.append(consentBox,consentText);button.before(consentLabel);
   }
   button.addEventListener("click", async () => {
     if(checkoutMounted) return;
-    const email = planKey==="recorded" ? document.getElementById("direct-checkout-email").value.trim() : savedEmail;
+    const email = direct ? document.getElementById("direct-checkout-email").value.trim() : savedEmail;
     if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-      showStatus(planKey==="recorded"?"Please enter a valid email address to receive your purchase details.":"Your application details weren’t carried over. Please return to the questionnaire and continue from your results.");
+      showStatus(direct?"Please enter a valid email address to receive your purchase details.":"Your application details weren’t carried over. Please return to the questionnaire and continue from your results.");
+      if(direct) return;
       const link = document.createElement("a");
       link.href = "index.html#journey";
       link.className = "small-link";
@@ -359,8 +372,8 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
       status.appendChild(link);
       return;
     }
-    if(planKey==="recorded" && !(consentBox && consentBox.checked)){
-      showStatus("Please tick the box asking for immediate access to the recorded lessons. We need that request before we can give you access straight away.");
+    if(direct && !(consentBox && consentBox.checked)){
+      showStatus(planKey==="adhaan"?"Please tick the box so your lessons can start straight away.":"Please tick the box asking for immediate access to the recorded lessons. We need that request before we can give you access straight away.");
       if(consentBox) consentBox.focus();
       return;
     }
@@ -375,7 +388,7 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
         response = await fetch(new URL("/api/create-checkout-session", window.location.origin).href, {
           method:"POST",
           headers:{"Content-Type":"application/json"},
-          body:JSON.stringify(Object.assign(planKey==="recorded" ? {plan:planKey,email,digital_consent:true} : {plan:planKey,email},
+          body:JSON.stringify(Object.assign(planKey==="recorded" ? {plan:planKey,email,digital_consent:true} : planKey==="adhaan" ? {plan:planKey,email,service_consent:true} : {plan:planKey,email},
             window.miTrack ? {track:Object.assign({v:miTrack.visit}, miTrack.source)} : {}))
         });
       } catch (networkError) {

@@ -39,9 +39,9 @@
     description.textContent="Thank you. Your £100 holding payment comes off your first month when we launch. We’ll message you on WhatsApp to confirm your place and talk you through the next steps.";
     status.textContent=data.customerEmail?"Your receipt is on its way to "+data.customerEmail+".":"Stripe is emailing your receipt.";
    }
-   if(data.plan==="mentoring"){
-    heading.textContent="Welcome to Maqamaat Mastery.";
-    description.textContent="Your first month is paid. We’ll message you on WhatsApp to book your first private lesson with Hassan.";
+   if(data.plan==="mentoring"||data.plan==="adhaan"){
+    heading.textContent=data.plan==="adhaan"?"Welcome to the Adhaan Course.":"Welcome to Maqamaat Mastery.";
+    description.textContent=data.plan==="adhaan"?"Your first month is paid. We’ll message you on WhatsApp to book your first private adhaan lesson.":"Your first month is paid. We’ll message you on WhatsApp to book your first private lesson with Hassan.";
     status.textContent=data.customerEmail?"Your receipt is on its way to "+data.customerEmail+".":"Stripe is emailing your receipt.";
     if(data.serviceConsent){const consent=document.createElement("p");consent.id="consent-confirmation";consent.style.cssText="margin-top:14px;font-size:13px;line-height:1.6;color:#a9a293";consent.textContent="You asked for your lessons to start straight away. If you cancel within 14 days, you pay only for the lessons you’ve already had and the rest is refunded.";status.after(consent);}
    }

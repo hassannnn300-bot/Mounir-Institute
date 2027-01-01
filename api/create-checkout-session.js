@@ -101,6 +101,14 @@ export default async function handler(req, res) {
       amount: 29900,
       mode: "subscription",
       description: "4 private lessons a month with Hassan Mounir (unused lessons roll over), plus everything in Applied Maqamaat: all eight Maqamaat lessons, two live classes each week and the student community."
+    },
+    // The Adhaan Course (Hassan, 1 January 2027): 4 private lessons a month with a professional Maqamaat teacher from Morocco,
+    // covering the adhaan in all eight Maqamaat. Sold straight from the landing page (checkout.html?plan=adhaan).
+    adhaan: {
+      name: "Adhaan Course",
+      amount: 15900,
+      mode: "subscription",
+      description: "4 private 1-to-1 lessons a month with a professional Maqamaat teacher from Morocco, learning the adhaan in all eight Maqamaat."
     }
   };
 
@@ -120,7 +128,7 @@ export default async function handler(req, res) {
   // The session is refused without that request, and the request is recorded on the session and the subscription.
   const SERVICE_CONSENT_VERSION = "2026-12-03";
   const SERVICE_CONSENT_TEXT = "Please start my lessons straight away. If I cancel within 14 days, I'll pay only for the lessons I've already had and the rest will be refunded.";
-  if (body.plan === "mentoring" && body.service_consent !== true) {
+  if ((body.plan === "mentoring" || body.plan === "adhaan") && body.service_consent !== true) {
     return res.status(400).json({ error: "Please tick the box so your lessons can start straight away." });
   }
 
@@ -265,6 +273,22 @@ export default async function handler(req, res) {
       params.set("subscription_data[metadata][" + key + "]", value);
     }
     params.set("custom_text[submit][message]", "£299 today, then £299 every month until you cancel. Cancel any time by emailing info@mounirinstitute.com. We'll message you on WhatsApp to book your first lesson.");
+  }
+  if (body.plan === "adhaan") {
+    // Like Maqamaat Mastery, the owners book the lessons on WhatsApp, so Stripe asks for a phone number.
+    params.set("phone_number_collection[enabled]", "true");
+    params.set("subscription_data[metadata][plan]", "adhaan");
+    const consentRecord = [
+      ["service_consent", "yes"],
+      ["service_consent_version", SERVICE_CONSENT_VERSION],
+      ["service_consent_at", new Date().toISOString()],
+      ["service_consent_text", SERVICE_CONSENT_TEXT]
+    ];
+    for (const [key, value] of consentRecord) {
+      params.set("metadata[" + key + "]", value);
+      params.set("subscription_data[metadata][" + key + "]", value);
+    }
+    params.set("custom_text[submit][message]", "£159 today, then £159 every month until you cancel. Cancel any time by emailing info@mounirinstitute.com. We'll message you on WhatsApp to book your first lesson.");
   }
 
   try {
