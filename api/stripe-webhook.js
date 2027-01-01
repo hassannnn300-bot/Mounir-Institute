@@ -57,9 +57,15 @@ export default async function handler(req,res){
   const paidNow=event.type==="checkout.session.async_payment_succeeded"||object.payment_status==="paid";
   // Other purchases (no reservation): tell the owners. The £100 Maqamaat Mastery hold also emails the buyer.
   if(!id&&paidNow){
-   const meta=object.metadata||{},mastery=meta.plan==="mastery_presale";
-   // A Mastery hold reached from the assessment carries the applicant's name and WhatsApp number in its metadata.
-   const app=mastery?{name:meta.name,phone:meta.phone}:{};
+   const meta=object.metadata||{},mastery=meta.plan==="mastery_presale",adhaan=meta.plan==="adhaan";
+   // A Mastery hold reached from the assessment, and an Adhaan Course payment (1 January 2027), carry the buyer's name
+   // and WhatsApp number in their metadata.
+   const app=mastery||adhaan?{name:meta.name,phone:meta.phone}:{};
+   // The Adhaan lead saved at checkout (docs/adhaan-leads.sql) is marked paid; a failure is logged, never fatal.
+   if(adhaan&&/^[0-9a-f-]{36}$/i.test(meta.lead_id||"")){
+    try{const r=await fetch(db+"/adhaan_leads?id=eq."+meta.lead_id+"&paid_at=is.null",{method:"PATCH",headers,body:JSON.stringify({paid_at:new Date().toISOString()})});if(!r.ok)console.error("Webhook: could not mark the Adhaan lead paid",r.status);}
+    catch(e){console.error("Webhook: could not mark the Adhaan lead paid");}
+   }
    await Promise.all([alertPurchase(object,app),mastery?sendHoldEmail(app,object,"mastery"):null]);
   }
   if(id&&paidNow){

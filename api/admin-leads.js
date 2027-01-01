@@ -5,7 +5,8 @@ import { sendTelegram, findChats, purchaseMessage, chatIds } from "../lib/telegr
 // Owners' endpoint for leads (1 December 2026): everyone who left their details in the questionnaire.
 //   GET                  lists the newest 1000 applications with their answers, their £25 hold (if any) and whether
 //                        a recitation was uploaded, plus (since 2 December 2026) the newest 500 1-to-1 and Maqamaat
-//                        Mastery assessments from assessment.html (docs/assessments.sql) with their recordings.
+//                        Mastery assessments from assessment.html (docs/assessments.sql) with their recordings, and
+//                        (since 1 January 2027) the newest 1000 Adhaan Course leads from checkout (docs/adhaan-leads.sql).
 //   GET ?recording=PATH  returns a link to that recitation in the private "recitations" bucket, valid for an hour.
 //   GET ?test_email=1    sends the £25 follow-up email (lib/hold-email.js) to info@mounirinstitute.com, marked TEST, so
 //                        the owners can check it arrives (2 December 2026).
@@ -99,6 +100,12 @@ export default async function handler(req, res) {
     if (!assessed.ok && assessed.status !== 404) console.error("Leads: could not read assessments", assessed.status, (await assessed.text()).slice(0, 300));
     const assessments = assessed.ok ? await assessed.json() : [];
 
+    // Adhaan Course leads (1 January 2027), saved at checkout. Until docs/adhaan-leads.sql has been run the table is
+    // missing, which just means none yet.
+    const adhaanRead = await fetch(base + "/rest/v1/adhaan_leads?select=*&order=created_at.desc&limit=1000", { headers });
+    if (!adhaanRead.ok && adhaanRead.status !== 404) console.error("Leads: could not read Adhaan leads", adhaanRead.status, (await adhaanRead.text()).slice(0, 300));
+    const adhaan = adhaanRead.ok ? await adhaanRead.json() : [];
+
     // Recitations are filed by the day the application was made (YYYY-MM-DD/name-<application id>.ext), so list
     // those day folders and match files to applications by id. A missing bucket just means none were sent yet.
     // Assessment recordings are filed the same way under assessments/.
@@ -127,6 +134,7 @@ export default async function handler(req, res) {
           recording: recordings[r.id] || null
         };
       }),
+      adhaan: adhaan.map(a => ({ id: a.id, createdAt: a.created_at, name: a.name, email: a.email, phone: a.phone, paidAt: a.paid_at })),
       assessments: assessments.map(a => ({
         id: a.id, createdAt: a.created_at, programme: a.programme, name: a.name, email: a.email, phone: a.phone,
         q1: a.q1, q2: a.q2, q3: a.q3, notes: a.notes, foundationsRecommended: a.foundations_recommended,

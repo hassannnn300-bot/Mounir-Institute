@@ -136,6 +136,14 @@ export default async function handler(req, res) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: "Enter a valid email address." });
   }
+  // Adhaan Course leads (Hassan, 1 January 2027): name, email and WhatsApp number are required (checkout.html asks).
+  const leadName = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ").slice(0, 200) : "";
+  const leadPhone = typeof body.phone === "string" ? body.phone.trim() : "";
+  if (body.plan === "adhaan") {
+    if (leadName.length < 2) return res.status(400).json({ error: "Please enter your full name." });
+    if (!email) return res.status(400).json({ error: "Enter a valid email address." });
+    if (!/^\+[1-9]\d{7,14}$/.test(leadPhone)) return res.status(400).json({ error: "Please enter a valid WhatsApp number." });
+  }
 
   let reservationId=null;
   const db=(process.env.SUPABASE_URL||"").replace(/\/$/,"")+"/rest/v1";
@@ -275,8 +283,23 @@ export default async function handler(req, res) {
     params.set("custom_text[submit][message]", "£299 today, then £299 every month until you cancel. Cancel any time by emailing info@mounirinstitute.com. We'll message you on WhatsApp to book your first lesson.");
   }
   if (body.plan === "adhaan") {
-    // Like Maqamaat Mastery, the owners book the lessons on WhatsApp, so Stripe asks for a phone number.
-    params.set("phone_number_collection[enabled]", "true");
+    // The lead is saved (docs/adhaan-leads.sql) before Stripe opens, so the owners have the name, email and WhatsApp
+    // number even if the payment isn't finished; the webhook marks it paid. If it can't be saved (say the table hasn't
+    // been made yet), checkout still goes ahead and the details still travel with the payment.
+    let leadId = "";
+    if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        const saved = await fetch(db + "/adhaan_leads", { method: "POST", headers: { ...auth, Prefer: "return=representation" }, body: JSON.stringify({ name: leadName, email: email.toLowerCase(), phone: leadPhone }) });
+        if (saved.ok) leadId = ((await saved.json())[0] || {}).id || "";
+        else console.error("Checkout: could not save the Adhaan lead", saved.status, (await saved.text()).slice(0, 300));
+      } catch (e) { console.error("Checkout: could not save the Adhaan lead"); }
+    }
+    // The owners book the lessons on WhatsApp; the number was given on the checkout page, so Stripe needn't ask again.
+    for (const [key, value] of [["lead_id", leadId], ["name", leadName], ["phone", leadPhone]]) {
+      if (!value) continue;
+      params.set("metadata[" + key + "]", value);
+      params.set("subscription_data[metadata][" + key + "]", value);
+    }
     params.set("subscription_data[metadata][plan]", "adhaan");
     const consentRecord = [
       ["service_consent", "yes"],

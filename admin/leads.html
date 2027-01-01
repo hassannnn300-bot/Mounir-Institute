@@ -30,6 +30,12 @@
   <table><thead><tr><th>Lead</th><th>Contact</th><th>Answers</th><th>£25 hold</th><th>Recitation</th></tr></thead><tbody id="rows"></tbody></table>
   <p class="note" style="margin-top:14px">A lead is saved as soon as someone leaves their details in the questionnaire (before 1 December 2026, only when they pressed “Secure My Place”). Someone who went back and changed their details appears once for each version. Recordings open in a new tab through a private link that stops working after an hour.</p>
  </section>
+ <section class="panel" id="adhaan">
+  <h2 class="section-title">Adhaan Course</h2>
+  <p class="note" id="adhaan-summary"></p>
+  <table><thead><tr><th>Lead</th><th>Contact</th><th>£159 a month</th></tr></thead><tbody id="adhaan-rows"></tbody></table>
+  <p class="note" style="margin-top:14px">Saved as soon as someone enters their name, email and WhatsApp number on the Adhaan Course checkout, before they pay (since 1 January 2027). Someone who tried more than once appears once for each try. The search box above filters this list too.</p>
+ </section>
  <section class="panel" id="assessments">
   <h2 class="section-title">1-to-1 assessments</h2>
   <p class="note" id="assessment-summary"></p>
@@ -51,7 +57,8 @@
   const { api, when, cell, sub, show, hideMessage, unlock } = window.miOwners;
   const rowsBody = document.getElementById("rows"), summary = document.getElementById("summary");
   const search = document.getElementById("search"), filter = document.getElementById("filter");
-  let leads = [], assessments = [];
+  let leads = [], assessments = [], adhaan = [];
+  const adhaanBody = document.getElementById("adhaan-rows"), adhaanSummary = document.getElementById("adhaan-summary");
   const assessmentBody = document.getElementById("assessment-rows"), assessmentSummary = document.getElementById("assessment-summary");
 
   const holdText = h => !h ? "None" : h.state === "paid" ? "Paid" : h.state === "refunded" ? "Refunded" : "Started, unpaid";
@@ -84,6 +91,22 @@
       b.disabled = false;
     });
     return b;
+  }
+
+  function renderAdhaan() {
+    const q = search.value.trim().toLowerCase();
+    const list = adhaan.filter(a => !q || [a.name, a.email, a.phone].join(" ").toLowerCase().includes(q));
+    adhaanBody.replaceChildren();
+    const paid = adhaan.filter(a => a.paidAt).length;
+    adhaanSummary.textContent = adhaan.length + " lead" + (adhaan.length === 1 ? "" : "s") + " · " + paid + " paid · " + (adhaan.length - paid) + " not paid yet" + (list.length !== adhaan.length ? " · showing " + list.length : "");
+    if (!list.length) { const tr = document.createElement("tr"); const td = cell("", adhaan.length ? "No Adhaan leads match." : "No Adhaan leads yet."); td.colSpan = 3; tr.append(td); adhaanBody.append(tr); return; }
+    list.forEach(a => {
+      const tr = document.createElement("tr");
+      tr.append(cell("Lead", a.name || "Unknown", sub(when(a.createdAt))));
+      tr.append(cell("Contact", line(link("mailto:" + a.email, a.email || "")), line(link(whatsapp(a.phone), (a.phone || "") + " (WhatsApp)", true))));
+      tr.append(cell("£159 a month", a.paidAt ? "Paid" : "Not paid yet", sub(a.paidAt ? "First payment " + when(a.paidAt) : "")));
+      adhaanBody.append(tr);
+    });
   }
 
   function renderAssessments() {
@@ -136,7 +159,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
 
-  search.addEventListener("input", () => { render(); renderAssessments(); }); filter.addEventListener("change", render);
+  search.addEventListener("input", () => { render(); renderAdhaan(); renderAssessments(); }); filter.addEventListener("change", render);
   document.getElementById("download").addEventListener("click", csv);
   // Sends the £25 follow-up email to info@mounirinstitute.com, so the owners can see it arrives and how it looks.
   document.getElementById("test-email").addEventListener("click", async e => {
@@ -177,7 +200,7 @@
     } catch (error) { show(error.message, true); }
     b.disabled = false;
   });
-  unlock(async () => { const data = await api("/api/admin-leads"); leads = data.leads || []; assessments = data.assessments || []; telegramStatus(data.telegram); render(); renderAssessments(); });
+  unlock(async () => { const data = await api("/api/admin-leads"); leads = data.leads || []; assessments = data.assessments || []; adhaan = data.adhaan || []; telegramStatus(data.telegram); render(); renderAdhaan(); renderAssessments(); });
 })();
 </script>
 </body>

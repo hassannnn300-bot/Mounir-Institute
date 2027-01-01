@@ -333,7 +333,7 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
   if(planKey === "adhaan") {
     document.getElementById("checkout-eyebrow").textContent = "Adhaan Course";
     document.getElementById("checkout-title").innerHTML = 'Begin your <em style="color:var(--light)">adhaan lessons.</em>';
-    document.getElementById("payment-copy").textContent = "Enter the email address for your receipt. Stripe will ask for your WhatsApp number so we can book your lessons.";
+    document.getElementById("payment-copy").textContent = "Enter your details. We’ll message you on WhatsApp to book your lessons, and your receipt goes to your email.";
   }
   document.getElementById("plan-name").textContent = plan.name;
   document.getElementById("plan-desc").textContent = plan.desc;
@@ -350,9 +350,36 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
   // Lessons are a service: they start inside the 14-day cancellation period only at the buyer's express request
   // (same wording as the server's SERVICE_CONSENT_TEXT in api/create-checkout-session.js).
   const SERVICE_CONSENT_TEXT = "Please start my lessons straight away. If I cancel within 14 days, I'll pay only for the lessons I've already had and the rest will be refunded.";
-  let consentBox = null;
+  let consentBox = null, leadDetails = null;
+  const nameFieldValue = () => { const f = document.getElementById("lead-name"); return f ? f.value.trim().replace(/\s+/g, " ") : ""; };
+  // Adhaan Course leads (Hassan, 1 January 2027): name, email and WhatsApp number are required, and the server saves them
+  // (the adhaan_leads table) before Stripe opens, so the owners can follow up even if the payment isn't finished.
+  // The country list and number rule are the assessment page's (assessment.html).
+  const countryOptions=[["GB","United Kingdom","+44"],["US","United States","+1"],["CA","Canada","+1"],["AU","Australia","+61"],["NZ","New Zealand","+64"],["IE","Ireland","+353"],["FR","France","+33"],["DE","Germany","+49"],["ES","Spain","+34"],["IT","Italy","+39"],["NL","Netherlands","+31"],["BE","Belgium","+32"],["PT","Portugal","+351"],["CH","Switzerland","+41"],["SE","Sweden","+46"],["NO","Norway","+47"],["DK","Denmark","+45"],["PL","Poland","+48"],["GR","Greece","+30"],["TR","Türkiye","+90"],["MA","Morocco","+212"],["DZ","Algeria","+213"],["TN","Tunisia","+216"],["EG","Egypt","+20"],["SA","Saudi Arabia","+966"],["AE","United Arab Emirates","+971"],["QA","Qatar","+974"],["KW","Kuwait","+965"],["OM","Oman","+968"],["JO","Jordan","+962"],["LB","Lebanon","+961"],["IQ","Iraq","+964"],["PK","Pakistan","+92"],["IN","India","+91"],["BD","Bangladesh","+880"],["ID","Indonesia","+62"],["MY","Malaysia","+60"],["SG","Singapore","+65"],["PH","Philippines","+63"],["TH","Thailand","+66"],["CN","China","+86"],["JP","Japan","+81"],["KR","South Korea","+82"],["NG","Nigeria","+234"],["GH","Ghana","+233"],["KE","Kenya","+254"],["ZA","South Africa","+27"],["ET","Ethiopia","+251"],["SO","Somalia","+252"],["SD","Sudan","+249"],["UG","Uganda","+256"],["TZ","Tanzania","+255"],["BR","Brazil","+55"],["MX","Mexico","+52"],["AR","Argentina","+54"],["CL","Chile","+56"],["CO","Colombia","+57"],["PE","Peru","+51"],["RU","Russia","+7"],["UA","Ukraine","+380"],["IL","Israel","+972"],["PS","Palestine","+970"],["AF","Afghanistan","+93"],["LK","Sri Lanka","+94"],["NP","Nepal","+977"],["VN","Vietnam","+84"],["HK","Hong Kong","+852"],["TW","Taiwan","+886"],["JM","Jamaica","+1"],["TT","Trinidad and Tobago","+1"],["FJ","Fiji","+679"],["CY","Cyprus","+357"],["IS","Iceland","+354"],["LU","Luxembourg","+352"],["MT","Malta","+356"],["RO","Romania","+40"],["HU","Hungary","+36"],["CZ","Czechia","+420"],["SK","Slovakia","+421"],["HR","Croatia","+385"],["RS","Serbia","+381"],["BG","Bulgaria","+359"],["SI","Slovenia","+386"],["LT","Lithuania","+370"],["LV","Latvia","+371"],["EE","Estonia","+372"],["GE","Georgia","+995"],["AM","Armenia","+374"],["AZ","Azerbaijan","+994"]];
+  const flag = code => String.fromCodePoint(...code.split("").map(x => 127397 + x.charCodeAt(0)));
+  function whatsappNumber(code,raw){const typed=String(raw||'').trim(),cc=String(code||'').replace(/\D/g,'');let d=typed.replace(/\D/g,'');if(/^(\+|00)/.test(typed)){if(typed.startsWith('00'))d=d.slice(2);if(cc&&d.startsWith(cc))d=d.slice(cc.length);}if(code!=='+39')d=d.replace(/^0+/,'');const full=(code||'')+d;return {digits:d,full:full,valid:!!code&&/^\+[1-9]\d{7,14}$/.test(full)&&d.length>=5};}
+  const FIELD_STYLE = "display:block;width:100%;padding:13px;margin:14px 0;background:#171510;border:1px solid #806b45;border-radius:6px;color:#f6e8cb;font:inherit";
   if(direct){
+    if(planKey==="adhaan"){
+      const nameField=document.createElement("input");nameField.type="text";nameField.id="lead-name";nameField.placeholder="Your full name";nameField.autocomplete="name";nameField.required=true;nameField.maxLength=200;nameField.setAttribute("aria-label","Your full name");nameField.style.cssText=FIELD_STYLE;button.before(nameField);
+    }
     const emailField=document.createElement("input");emailField.type="email";emailField.id="direct-checkout-email";emailField.placeholder="Your email address";emailField.autocomplete="email";emailField.required=true;emailField.value=savedEmail;emailField.setAttribute("aria-label","Email address for your purchase");emailField.style.cssText="display:block;width:100%;padding:13px;margin:14px 0;background:#171510;border:1px solid #806b45;border-radius:6px;color:#f6e8cb;font:inherit";button.before(emailField);
+    if(planKey==="adhaan"){
+      // The country is a native select (its list shows country names) under a short "flag +code" label.
+      const phoneRow=document.createElement("div");phoneRow.style.cssText="display:flex;gap:8px;margin:14px 0";
+      const picker=document.createElement("div");picker.style.cssText="position:relative;flex:0 0 104px;display:flex;align-items:center;justify-content:space-between;padding:0 11px;background:#171510;border:1px solid #806b45;border-radius:6px;color:#f6e8cb";
+      const pickerText=document.createElement("span");const arrow=document.createElement("span");arrow.textContent="▼";arrow.style.cssText="color:#d7b56d;font-size:.65rem";arrow.setAttribute("aria-hidden","true");
+      const country=document.createElement("select");country.id="lead-country";country.setAttribute("aria-label","Country calling code for your WhatsApp number");country.style.cssText="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px";
+      countryOptions.forEach(c=>{const o=document.createElement("option");o.value=c[0];o.textContent=flag(c[0])+" "+c[1]+" ("+c[2]+")";country.append(o);});
+      const dial=()=>(countryOptions.find(c=>c[0]===country.value)||countryOptions[0])[2];
+      const showCountry=()=>{pickerText.textContent=flag(country.value)+" "+dial();};
+      country.value="GB";showCountry();country.addEventListener("change",showCountry);
+      country.addEventListener("focus",()=>{picker.style.boxShadow="0 0 0 1px #d7b56d";});country.addEventListener("blur",()=>{picker.style.boxShadow="";});
+      picker.append(pickerText,arrow,country);
+      const phoneField=document.createElement("input");phoneField.type="tel";phoneField.id="lead-phone";phoneField.placeholder="WhatsApp number";phoneField.autocomplete="tel-national";phoneField.inputMode="tel";phoneField.required=true;phoneField.setAttribute("aria-label","Your WhatsApp number");phoneField.style.cssText=FIELD_STYLE+";margin:0;flex:1 1 auto;min-width:0";
+      phoneRow.append(picker,phoneField);button.before(phoneRow);
+      leadDetails=()=>({name:nameFieldValue(),phone:whatsappNumber(dial(),phoneField.value)});
+    }
     const consentLabel=document.createElement("label");consentLabel.id="digital-consent-label";consentLabel.style.cssText="display:flex;gap:11px;align-items:flex-start;margin:4px 0 14px;padding:13px 15px;background:#171510;border:1px solid #806b45;border-radius:6px;color:#f6e8cb;font-size:13px;line-height:1.55;cursor:pointer";
     consentBox=document.createElement("input");consentBox.type="checkbox";consentBox.id="digital-consent";consentBox.required=true;consentBox.style.cssText="flex:0 0 auto;width:18px;height:18px;margin:2px 0 0;accent-color:#d7b56d;cursor:pointer";
     const consentText=document.createElement("span");consentText.textContent=planKey==="adhaan"?SERVICE_CONSENT_TEXT:DIGITAL_CONSENT_TEXT;
@@ -360,6 +387,8 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
   }
   button.addEventListener("click", async () => {
     if(checkoutMounted) return;
+    // The Adhaan checkout asks for the name first, so it is checked first.
+    if(planKey==="adhaan" && nameFieldValue().length < 2){ showStatus("Please enter your full name."); document.getElementById("lead-name").focus(); return; }
     const email = direct ? document.getElementById("direct-checkout-email").value.trim() : savedEmail;
     if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
       showStatus(direct?"Please enter a valid email address to receive your purchase details.":"Your application details weren’t carried over. Please return to the questionnaire and continue from your results.");
@@ -371,6 +400,11 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
       status.appendChild(document.createElement("br"));
       status.appendChild(link);
       return;
+    }
+    let lead = null;
+    if(planKey==="adhaan"){
+      lead = leadDetails();
+      if(!lead.phone.valid){ showStatus("Please enter a valid WhatsApp number, and choose your country if it isn't the UK."); document.getElementById("lead-phone").focus(); return; }
     }
     if(direct && !(consentBox && consentBox.checked)){
       showStatus(planKey==="adhaan"?"Please tick the box so your lessons can start straight away.":"Please tick the box asking for immediate access to the recorded lessons. We need that request before we can give you access straight away.");
@@ -388,7 +422,7 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
         response = await fetch(new URL("/api/create-checkout-session", window.location.origin).href, {
           method:"POST",
           headers:{"Content-Type":"application/json"},
-          body:JSON.stringify(Object.assign(planKey==="recorded" ? {plan:planKey,email,digital_consent:true} : planKey==="adhaan" ? {plan:planKey,email,service_consent:true} : {plan:planKey,email},
+          body:JSON.stringify(Object.assign(planKey==="recorded" ? {plan:planKey,email,digital_consent:true} : planKey==="adhaan" ? {plan:planKey,email,name:lead.name,phone:lead.phone.full,service_consent:true} : {plan:planKey,email},
             window.miTrack ? {track:Object.assign({v:miTrack.visit}, miTrack.source)} : {}))
         });
       } catch (networkError) {
@@ -415,6 +449,7 @@ img[src*="mounir-institute-logo.webp"],.checkout-brand-logo,.assessment-brand-lo
       checkoutMounted = true;
       if(window.miTrack) miTrack("checkout_open", planKey);
       if(consentBox) consentBox.disabled = true;
+      ["lead-name","direct-checkout-email","lead-country","lead-phone"].forEach(id => { const f = document.getElementById(id); if (f) f.disabled = true; });
       button.hidden = true;
       showStatus("Your payment form is ready below.");
     } catch (error) {
