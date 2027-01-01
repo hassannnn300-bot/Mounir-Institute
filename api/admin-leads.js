@@ -29,6 +29,36 @@ function authorised(req) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+// Paid £100 Maqamaat Mastery holding payments (1 January 2027). They have no reservation row, so they are read from
+// Stripe: completed checkout sessions with plan "mastery_presale" that were paid, newest first, up to 500. Each is
+// matched to an assessment by the assessment id in its metadata (sent since 3 December 2026), or else by email.
+// Returns ok:false if Stripe can't be read, so the page says it couldn't check rather than "Not paid".
+async function masteryHolds() {
+  const key = (process.env.STRIPE_SECRET_KEY || "").trim();
+  if (!key) return { ok: false, holds: [] };
+  const holds = [];
+  let after = "";
+  try {
+    for (let page = 0; page < 5; page++) {
+      const r = await fetch("https://api.stripe.com/v1/checkout/sessions?status=complete&limit=100" + (after ? "&starting_after=" + encodeURIComponent(after) : ""), { headers: { Authorization: "Bearer " + key } });
+      if (!r.ok) { console.error("Leads: could not read Stripe checkouts", r.status); return { ok: false, holds }; }
+      const d = await r.json();
+      for (const s of d.data || []) {
+        const meta = s.metadata || {};
+        if (meta.plan !== "mastery_presale" || s.payment_status !== "paid") continue;
+        holds.push({
+          assessmentId: meta.assessment_id || "",
+          email: String((s.customer_details && s.customer_details.email) || s.customer_email || "").toLowerCase(),
+          paidAt: new Date(s.created * 1000).toISOString(), amount: s.amount_total, currency: s.currency
+        });
+      }
+      if (!d.has_more || !(d.data || []).length) break;
+      after = d.data[d.data.length - 1].id;
+    }
+    return { ok: true, holds };
+  } catch (e) { console.error("Leads: Stripe unavailable"); return { ok: false, holds }; }
+}
+
 // The hold that matters most: paid, then refunded, then an unpaid hold.
 function hold(reservations) {
   const rows = Array.isArray(reservations) ? reservations : [];
@@ -105,6 +135,8 @@ export default async function handler(req, res) {
     const adhaanRead = await fetch(base + "/rest/v1/adhaan_leads?select=*&order=created_at.desc&limit=1000", { headers });
     if (!adhaanRead.ok && adhaanRead.status !== 404) console.error("Leads: could not read Adhaan leads", adhaanRead.status, (await adhaanRead.text()).slice(0, 300));
     const adhaan = adhaanRead.ok ? await adhaanRead.json() : [];
+    const mastery = await masteryHolds();
+    const holdFor = a => mastery.holds.find(h => h.assessmentId && h.assessmentId === a.id) || mastery.holds.find(h => !h.assessmentId && h.email && h.email === String(a.email || "").toLowerCase()) || null;
 
     // Recitations are filed by the day the application was made (YYYY-MM-DD/name-<application id>.ext), so list
     // those day folders and match files to applications by id. A missing bucket just means none were sent yet.
@@ -134,11 +166,12 @@ export default async function handler(req, res) {
           recording: recordings[r.id] || null
         };
       }),
+      masteryHoldsChecked: mastery.ok,
       adhaan: adhaan.map(a => ({ id: a.id, createdAt: a.created_at, name: a.name, email: a.email, phone: a.phone, paidAt: a.paid_at })),
       assessments: assessments.map(a => ({
         id: a.id, createdAt: a.created_at, programme: a.programme, name: a.name, email: a.email, phone: a.phone,
         q1: a.q1, q2: a.q2, q3: a.q3, notes: a.notes, foundationsRecommended: a.foundations_recommended,
-        recording: recordings[a.id] || null
+        recording: recordings[a.id] || null, masteryHold: holdFor(a)
       }))
     });
   } catch (e) {

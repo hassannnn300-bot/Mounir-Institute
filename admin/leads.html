@@ -39,8 +39,8 @@
  <section class="panel" id="assessments">
   <h2 class="section-title">1-to-1 assessments</h2>
   <p class="note" id="assessment-summary"></p>
-  <table><thead><tr><th>Applicant</th><th>Contact</th><th>Answers</th><th>Suggested</th><th>Recitation</th></tr></thead><tbody id="assessment-rows"></tbody></table>
-  <p class="note" style="margin-top:14px">From the assessment page (1-to-1 and Maqamaat Mastery), saved since 2 December 2026. Before that, recordings only arrived if the applicant attached them to their email. The search box above filters this list too.</p>
+  <table><thead><tr><th>Applicant</th><th>Contact</th><th>Answers</th><th>Suggested</th><th>£100 hold</th><th>Recitation</th></tr></thead><tbody id="assessment-rows"></tbody></table>
+  <p class="note" style="margin-top:14px">From the assessment page (1-to-1 and Maqamaat Mastery), saved since 2 December 2026. Before that, recordings only arrived if the applicant attached them to their email. The £100 Maqamaat Mastery hold is read from Stripe and matched by the assessment, or by email; a refund made in Stripe doesn’t show here. The search box above filters this list too.</p>
  </section>
  <section class="panel" id="telegram">
   <h2 class="section-title">Telegram sales alerts</h2>
@@ -57,7 +57,7 @@
   const { api, when, cell, sub, show, hideMessage, unlock } = window.miOwners;
   const rowsBody = document.getElementById("rows"), summary = document.getElementById("summary");
   const search = document.getElementById("search"), filter = document.getElementById("filter");
-  let leads = [], assessments = [], adhaan = [];
+  let leads = [], assessments = [], adhaan = [], holdsChecked = true;
   const adhaanBody = document.getElementById("adhaan-rows"), adhaanSummary = document.getElementById("adhaan-summary");
   const assessmentBody = document.getElementById("assessment-rows"), assessmentSummary = document.getElementById("assessment-summary");
 
@@ -113,14 +113,16 @@
     const q = search.value.trim().toLowerCase();
     const list = assessments.filter(a => !q || [a.name, a.email, a.phone, a.q1, a.q2, a.q3, a.notes].join(" ").toLowerCase().includes(q));
     assessmentBody.replaceChildren();
-    assessmentSummary.textContent = assessments.length + " assessment" + (assessments.length === 1 ? "" : "s") + " · " + assessments.filter(a => a.recording).length + " with a recitation" + (list.length !== assessments.length ? " · showing " + list.length : "");
-    if (!list.length) { const tr = document.createElement("tr"); const td = cell("", assessments.length ? "No assessments match." : "No assessments yet."); td.colSpan = 5; tr.append(td); assessmentBody.append(tr); return; }
+    assessmentSummary.textContent = assessments.length + " assessment" + (assessments.length === 1 ? "" : "s") + " · " + assessments.filter(a => a.recording).length + " with a recitation · " + (holdsChecked ? assessments.filter(a => a.masteryHold).length + " paid the £100 hold" : "couldn’t check Stripe for £100 holds") + (list.length !== assessments.length ? " · showing " + list.length : "");
+    if (!list.length) { const tr = document.createElement("tr"); const td = cell("", assessments.length ? "No assessments match." : "No assessments yet."); td.colSpan = 6; tr.append(td); assessmentBody.append(tr); return; }
     list.forEach(a => {
       const tr = document.createElement("tr");
       tr.append(cell("Applicant", a.name || "Unknown", sub(when(a.createdAt)), sub(a.programme === "mastery" ? "Maqamaat Mastery" : "1-to-1 assessment")));
       tr.append(cell("Contact", line(link("mailto:" + a.email, a.email || "")), line(link(whatsapp(a.phone), (a.phone || "") + " (WhatsApp)", true))));
       tr.append(cell("Answers", line("Level: " + (a.q3 || "")), sub("Knows: " + (a.q2 || "")), sub("What Maqamaat are: " + (a.q1 || "")), a.notes ? sub("Notes: " + a.notes) : ""));
       tr.append(cell("Suggested", a.foundationsRecommended ? "Applied Maqamaat first" : "Ready for review"));
+      const h = a.masteryHold;
+      tr.append(cell("£100 hold", h ? "Paid" : holdsChecked ? "Not paid" : "Couldn’t check", sub(h ? "£" + (Number(h.amount || 0) / 100).toFixed(0) + " on " + when(h.paidAt) : "")));
       const rec = document.createElement("div");
       rec.append(a.recording ? listen(a.recording) : sub("None"));
       tr.append(cell("Recitation", rec));
@@ -200,7 +202,7 @@
     } catch (error) { show(error.message, true); }
     b.disabled = false;
   });
-  unlock(async () => { const data = await api("/api/admin-leads"); leads = data.leads || []; assessments = data.assessments || []; adhaan = data.adhaan || []; telegramStatus(data.telegram); render(); renderAdhaan(); renderAssessments(); });
+  unlock(async () => { const data = await api("/api/admin-leads"); leads = data.leads || []; assessments = data.assessments || []; adhaan = data.adhaan || []; holdsChecked = data.masteryHoldsChecked !== false; telegramStatus(data.telegram); render(); renderAdhaan(); renderAssessments(); });
 })();
 </script>
 </body>
